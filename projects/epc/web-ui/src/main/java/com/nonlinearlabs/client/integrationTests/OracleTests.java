@@ -4,10 +4,10 @@ import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.DOM;
 import com.nonlinearlabs.client.NonMaps;
 import com.nonlinearlabs.client.ServerProxy;
-import com.nonlinearlabs.client.world.maps.presets.bank.Bank;
+import com.nonlinearlabs.client.WebSocketConnection;
 import com.nonlinearlabs.client.world.maps.NonPosition;
 import com.nonlinearlabs.client.world.maps.presets.PresetManager;
-import com.nonlinearlabs.client.WebSocketConnection;
+import com.nonlinearlabs.client.world.maps.presets.bank.Bank;
 
 public class OracleTests extends TestWithSteps {
 

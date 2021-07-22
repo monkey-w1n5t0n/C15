@@ -18,8 +18,8 @@ import com.google.gwt.xml.client.XMLParser;
 import com.nonlinearlabs.client.WebSocketConnection.ServerListener;
 import com.nonlinearlabs.client.contextStates.StopWatchState;
 import com.nonlinearlabs.client.dataModel.Notifier;
-import com.nonlinearlabs.client.dataModel.editBuffer.EditBufferModel.VoiceGroup;
 import com.nonlinearlabs.client.dataModel.editBuffer.EditBufferModel;
+import com.nonlinearlabs.client.dataModel.editBuffer.EditBufferModel.VoiceGroup;
 import com.nonlinearlabs.client.dataModel.editBuffer.EditBufferModelUpdater;
 import com.nonlinearlabs.client.dataModel.editBuffer.ModulateableParameterModel.ModSource;
 import com.nonlinearlabs.client.dataModel.editBuffer.ParameterId;
@@ -45,7 +45,6 @@ import com.nonlinearlabs.client.world.maps.presets.bank.preset.Preset;
 import com.nonlinearlabs.client.world.overlay.html.setup.Setup.UploadDoneReceiver;
 
 public class ServerProxy {
-
 	private NonMaps nonMaps = null;
 	private WebSocketConnection webSocket;
 	private String nonmapsVersion = null;
@@ -772,11 +771,10 @@ public class ServerProxy {
 		queueJob(uri, false);
 	}
 
-
 	public void setBankCollapsed(Bank theBank, String collapsed) {
 		StaticURI.Path path = new StaticURI.Path("presets", "banks", "set-bank-collapse");
-		StaticURI uri = new StaticURI(path, new StaticURI.KeyValue("uuid", theBank.getUUID()), 
-		new StaticURI.KeyValue("value", collapsed));
+		StaticURI uri = new StaticURI(path, new StaticURI.KeyValue("uuid", theBank.getUUID()),
+				new StaticURI.KeyValue("value", collapsed));
 		queueJob(uri, false);
 	}
 
@@ -1228,11 +1226,11 @@ public class ServerProxy {
 		queueJob(uri, false);
 	}
 
-    public void resetToHighResMidi() {
+	public void resetToHighResMidi() {
 		StaticURI.Path path = new StaticURI.Path("settings", "default-high-res");
 		StaticURI uri = new StaticURI(path);
 		queueJob(uri, false);
-    }
+	}
 
 	public void triggerPanic() {
 		StaticURI.Path path = new StaticURI.Path("settings", "panic-audio-engine");

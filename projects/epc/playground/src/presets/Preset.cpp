@@ -15,6 +15,7 @@
 #include <nltools/Types.h>
 #include <groups/ParameterGroup.h>
 #include <giomm/file.h>
+#include <http/UpdateDocumentMaster.h>
 
 Preset::Preset(UpdateDocumentContributor *parent)
     : super(parent)
@@ -78,6 +79,11 @@ UpdateDocumentContributor::tUpdateID Preset::onChange(uint64_t flags)
 {
   auto ret = AttributesOwner::onChange(flags);
   m_onChanged.send();
+
+  nlohmann::json c;
+
+  getRoot()->sync("Preset", getUuid(), c);
+
   return ret;
 }
 
