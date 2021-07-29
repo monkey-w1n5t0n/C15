@@ -80,7 +80,13 @@ UpdateDocumentContributor::tUpdateID Preset::onChange(uint64_t flags)
   auto ret = AttributesOwner::onChange(flags);
   m_onChanged.send();
 
-  nlohmann::json c;
+  nlohmann::json c = { { "uuid", m_uuid.raw() },
+                       { "name", m_name },
+                       { "name-suffixed", getDisplayNameWithSuffixes(true) },
+                       { "type", toString(m_type) },
+                       { "part-I-name", getVoiceGroupName(VoiceGroup::I) },
+                       { "part-II-name", getVoiceGroupName(VoiceGroup::II) },
+                       { "attributes", AttributesOwner::toJson() } };
 
   getRoot()->sync("Preset", getUuid(), c);
 
