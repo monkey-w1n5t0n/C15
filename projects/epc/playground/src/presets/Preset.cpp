@@ -29,6 +29,7 @@ Preset::Preset(UpdateDocumentContributor *parent, const Preset &other, bool igno
     , m_uuid(ignoreUuids ? Uuid() : other.m_uuid)
     , m_name(other.m_name)
     , m_voiceGroupLabels { other.m_voiceGroupLabels }
+    , m_render(sigc::mem_fun(this, &Preset::toJson))
 {
 }
 
@@ -80,16 +81,7 @@ UpdateDocumentContributor::tUpdateID Preset::onChange(uint64_t flags)
   auto ret = AttributesOwner::onChange(flags);
   m_onChanged.send();
 
-  nlohmann::json c = { { "uuid", m_uuid.raw() },
-                       { "name", m_name },
-                       { "name-suffixed", getDisplayNameWithSuffixes(true) },
-                       { "type", toString(m_type) },
-                       { "part-I-name", getVoiceGroupName(VoiceGroup::I) },
-                       { "part-II-name", getVoiceGroupName(VoiceGroup::II) },
-                       { "attributes", AttributesOwner::toJson() } };
-
-  getRoot()->sync("Preset", getUuid(), c);
-
+  getRoot()->sync("Preset", getUuid().raw(), m_render);
   return ret;
 }
 
@@ -537,6 +529,17 @@ bool Preset::isUnisonActive() const
   }
 
   return false;
+}
+
+nlohmann::json Preset::toJson() const
+{
+  return { { "uuid", m_uuid.raw() },
+           { "name", m_name.raw() },
+           { "name-suffixed", getDisplayNameWithSuffixes(true).raw() },
+           { "type", toString(m_type) },
+           { "part-I-name", getVoiceGroupName(VoiceGroup::I).raw() },
+           { "part-II-name", getVoiceGroupName(VoiceGroup::II).raw() },
+           { "attributes", AttributesOwner::toJson() } };
 }
 
 bool Preset::isDual() const

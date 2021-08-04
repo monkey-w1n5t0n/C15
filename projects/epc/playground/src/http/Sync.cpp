@@ -2,18 +2,32 @@
 #include <nltools/messaging/WebSocketJsonAPI.h>
 
 Sync::Sync()
-    : m_api(std::make_unique<nltools::msg::WebSocketJsonAPI>(999, [this](auto in) { return api(in); }))
+    : m_api(std::make_unique<nltools::msg::WebSocketJsonAPI>(9999, [this](auto in) { return api(in); }))
 {
 }
 
 Sync::~Sync() = default;
 
-void Sync::update(const std::string &id, const nlohmann::json &c)
+void Sync::update(const std::string &table, const std::string &id, const sigc::slot<nlohmann::json()> &c)
 {
-  if(m_db[id] != c)
+  m_pending[table][id] = c;
+
+  // spaeter:
+  for(const auto &a : m_pending)
   {
-    m_db[id] = c;
-    m_api->sendAll({ id, c });
+    for(const auto &b : a.second)
+    {
+      if(!b.second.empty())
+      {
+        auto v = b.second();
+
+        if(m_db[a.first][b.first] != v)
+        {
+          m_db[a.first][b.first] = v;
+          m_api->sendAll({ a.first, { b.first, v } });
+        }
+      }
+    }
   }
 }
 
