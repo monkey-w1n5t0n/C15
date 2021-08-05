@@ -11,6 +11,8 @@
 #include <giomm/file.h>
 #include <Application.h>
 #include <device-settings/Settings.h>
+#include <http/UpdateDocumentMaster.h>
+#include <sync/JsonAdlSerializers.h>
 
 std::string to_string(Bank::AttachmentDirection dir);
 
@@ -21,6 +23,7 @@ inline EditBuffer *getEditBuffer()
 
 Bank::Bank(UpdateDocumentContributor *parent)
     : super(parent)
+    , SyncedItem(parent->getRoot()->getSyncMaster(), "bank")
     , m_attachedToBankWithUuid(Uuid::none())
     , m_name("New Bank")
     , m_presets(*this, std::bind(&Bank::clonePreset, this, std::placeholders::_1))
@@ -28,13 +31,14 @@ Bank::Bank(UpdateDocumentContributor *parent)
 }
 
 Bank::Bank(UpdateDocumentContributor *parent, const Bank &other, bool ignoreUuids)
-    : Bank(parent)
+    : super(parent)
+    , SyncedItem(parent->getRoot()->getSyncMaster(), "bank", ignoreUuids ? Uuid() : other.getUuid())
+    , m_attachedToBankWithUuid(Uuid::none())
+    , m_name("New Bank")
+    , m_presets(*this, std::bind(&Bank::clonePreset, this, std::placeholders::_1))
 {
   if(!ignoreUuids)
-  {
-    m_uuid = other.m_uuid;
     m_attachedToBankWithUuid = other.m_attachedToBankWithUuid;
-  }
 
   {
     auto scope = UNDO::Scope::startTrashTransaction();
@@ -49,10 +53,7 @@ Bank::Bank(UpdateDocumentContributor *parent, const Bank &other, bool ignoreUuid
   m_presets = other.m_presets;
 }
 
-Bank::~Bank()
-{
-  DebugLevel::warning(__PRETTY_FUNCTION__, __LINE__);
-}
+Bank::~Bank() = default;
 
 SaveResult Bank::save(Glib::RefPtr<Gio::File> bankFolder)
 {
@@ -128,7 +129,7 @@ void Bank::deleteOldPresetFiles(Glib::RefPtr<Gio::File> bankFolder)
 
         if(FileSystem::isNameAUUID(withoutExtension))
         {
-          if(!findPreset(Uuid { withoutExtension }))
+          if(!findPreset(Uuid{ withoutExtension }))
           {
             if(auto presetFile = bankFolder->get_child(fileName))
               presetFile->remove();
@@ -153,12 +154,8 @@ UpdateDocumentContributor::tUpdateID Bank::onChange(uint64_t flags)
 {
   auto ret = AttributesOwner::onChange(flags);
   m_sigBankChanged.send();
+  setDirty();
   return ret;
-}
-
-const Uuid &Bank::getUuid() const
-{
-  return m_uuid;
 }
 
 std::string Bank::getName(bool withFallback) const
@@ -341,7 +338,13 @@ void Bank::setUuid(UNDO::Transaction *transaction, const Uuid &uuid)
     nltools_assertOnDevPC(existing == this);
 #endif
 
-  transaction->addUndoSwap(this, m_uuid, uuid);
+  auto s = UNDO::createSwapData(uuid);
+  transaction->addSimpleCommand([this, s](auto) {
+    auto current = getUuid();
+    s->swapWith(current);
+    SyncedItem::setUuid(current);
+  });
+
   updateLastModifiedTimestamp(transaction);
 }
 
@@ -489,11 +492,9 @@ void Bank::writeDocument(Writer &writer, UpdateDocumentContributor::tUpdateID kn
   auto pm = dynamic_cast<const PresetManager *>(getParent());
   bool changed = knownRevision < getUpdateIDOfLastChange();
 
-  writer.writeTag("preset-bank", Attribute("uuid", m_uuid.raw()), Attribute("name", m_name), Attribute("x", getX()),
+  writer.writeTag("preset-bank", Attribute("uuid", getUuid().raw()), Attribute("name", m_name), Attribute("x", getX()),
                   Attribute("y", getY()), Attribute("selected-preset", getSelectedPresetUuid().raw()),
-                  Attribute("order-number", pm->getBankPosition(getUuid()) + 1), Attribute("changed", changed),
-                  [&]()
-                  {
+                  Attribute("order-number", pm->getBankPosition(getUuid()) + 1), Attribute("changed", changed), [&]() {
                     if(changed)
                     {
                       AttributesOwner::writeDocument(writer, knownRevision);
@@ -574,34 +575,32 @@ int Bank::getHighestIncrementForBaseName(const Glib::ustring &baseName) const
   bool hadMatch = false;
   int h = 0;
 
-  m_presets.forEach(
-      [&](auto p)
-      {
-        Glib::ustring name = p->getName();
+  m_presets.forEach([&](auto p) {
+    Glib::ustring name = p->getName();
 
-        if(name == baseName)
+    if(name == baseName)
+    {
+      h = std::max(h, 1);
+      hadMatch = true;
+    }
+    else if(name.find(baseName) == 0)
+    {
+      Glib::MatchInfo matchInfo;
+
+      if(regex->match(name, matchInfo) && matchInfo.get_match_count() > 2)
+      {
+        auto presetsBaseName = matchInfo.fetch(1);
+
+        if(presetsBaseName == baseName)
         {
-          h = std::max(h, 1);
+          auto number = matchInfo.fetch(2);
+          int newNumber = std::stoi(number);
+          h = std::max(h, newNumber);
           hadMatch = true;
         }
-        else if(name.find(baseName) == 0)
-        {
-          Glib::MatchInfo matchInfo;
-
-          if(regex->match(name, matchInfo) && matchInfo.get_match_count() > 2)
-          {
-            auto presetsBaseName = matchInfo.fetch(1);
-
-            if(presetsBaseName == baseName)
-            {
-              auto number = matchInfo.fetch(2);
-              int newNumber = std::stoi(number);
-              h = std::max(h, newNumber);
-              hadMatch = true;
-            }
-          }
-        }
-      });
+      }
+    }
+  });
 
   if(hadMatch)
     return std::max(1, h);
@@ -614,22 +613,34 @@ void Bank::searchPresets(Writer &writer, const SearchQuery &query) const
   auto pm = dynamic_cast<const PresetManager *>(getParent());
   auto pos = pm->getBankPosition(getUuid());
 
-  writer.writeTag("preset-bank", Attribute("uuid", m_uuid.raw()), Attribute("name", m_name),
-                  Attribute("order-number", pos),
-                  [&]()
-                  {
-                    m_presets.forEach(
-                        [&](auto p)
-                        {
-                          if(p->matchesQuery(query))
-                            p->writeDocument(writer, 0);
-                        });
+  writer.writeTag("preset-bank", Attribute("uuid", getUuid().raw()), Attribute("name", m_name),
+                  Attribute("order-number", pos), [&]() {
+                    m_presets.forEach([&](auto p) {
+                      if(p->matchesQuery(query))
+                        p->writeDocument(writer, 0);
+                    });
                   });
 }
 
 time_t Bank::getLastChangedTimestamp() const
 {
   return m_lastChangedTimestamp;
+}
+
+nlohmann::json Bank::serialize() const
+{
+  return { { "name", m_name },
+           { "x", getX() },
+           { "y", getY() },
+           { "selected-preset", getSelectedPresetUuid() },
+           { "order-number", getPresetManager()->getBankPosition(getUuid()) + 1 },
+           { "attributes", AttributesOwner::toJson() },
+           { "date-of-last-change", TimeTools::getDisplayStringFromStamp(m_lastChangedTimestamp) },
+           { "attached-to", getAttachedToBankUuid() },
+           { "attached-direction", getAttachDirection() },
+           { "collapsed", getAttribute("collapsed", "false") },
+           { "state", calcStateString() },
+           { "presets", m_presets } };
 }
 
 const Glib::ustring Bank::calcStateString() const

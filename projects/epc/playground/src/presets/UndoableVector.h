@@ -73,12 +73,9 @@ template <typename Owner, typename Element> class UndoableVector : private Undoa
     return find(m_selection);
   }
 
-  [[nodiscard]] const Uuid &getSelectedUuid() const
-  {
-    return m_selection;
-  }
+  [[nodiscard]] const Uuid &getSelectedUuid() const { return m_selection; }
 
-  [[nodiscard]] bool empty() const
+      [[nodiscard]] bool empty() const
   {
     return m_elements.empty();
   }
@@ -102,8 +99,7 @@ template <typename Owner, typename Element> class UndoableVector : private Undoa
     return m_elements.at(0).get();
   }
 
-  [[nodiscard]] size_t getIndexOf(const Uuid &uuid) const
-  {
+  [[nodiscard]] size_t getIndexOf(const Uuid &uuid) const {
     auto it = std::find_if(m_elements.begin(), m_elements.end(), [&](const auto &b) { return b->getUuid() == uuid; });
 
     if(it != m_elements.end())
@@ -122,10 +118,7 @@ template <typename Owner, typename Element> class UndoableVector : private Undoa
     throw std::out_of_range(Environment::getStackTrace("Element is not in std::vector"));
   }
 
-  [[nodiscard]] size_t size() const
-  {
-    return m_elements.size();
-  }
+  [[nodiscard]] size_t size() const { return m_elements.size(); }
 
   void forEach(std::function<void(Element *)> cb) const
   {
@@ -369,8 +362,7 @@ template <typename Owner, typename Element> class UndoableVector : private Undoa
     return m_elements;
   }
 
-  [[nodiscard]] size_t getPreviousPosition(const Uuid &uuid) const
-  {
+  [[nodiscard]] size_t getPreviousPosition(const Uuid &uuid) const {
     try
     {
       if(auto pos = getIndexOf(uuid))
@@ -383,7 +375,7 @@ template <typename Owner, typename Element> class UndoableVector : private Undoa
     return invalidPosition;
   }
 
-  [[nodiscard]] size_t getNextPosition(const Uuid &uuid) const
+      [[nodiscard]] size_t getNextPosition(const Uuid &uuid) const
   {
     try
     {

@@ -10,6 +10,7 @@
 
 #include <serialization/PresetBankSerializer.h>
 #include <tools/Uuid.h>
+#include <sync/SyncedItem.h>
 
 class Preset;
 class PresetManager;
@@ -17,7 +18,7 @@ class SearchQuery;
 
 using PresetPtr = std::unique_ptr<Preset>;
 
-class Bank : public AttributesOwner
+class Bank : public AttributesOwner, public SyncedItem
 {
  private:
   using super = AttributesOwner;
@@ -43,7 +44,6 @@ class Bank : public AttributesOwner
 
   // accessors
   bool empty() const;
-  const Uuid &getUuid() const;
   std::string getName(bool withFallback) const;
   std::string getX() const;
   std::string getY() const;
@@ -64,6 +64,7 @@ class Bank : public AttributesOwner
   Bank *getSlaveRight() const;
   Bank *getSlaveBottom() const;
   time_t getLastChangedTimestamp() const;
+  nlohmann::json serialize() const override;
 
   void rename(const Glib::ustring &name);
   void attachBank(UNDO::Transaction *transaction, const Uuid &otherBank, AttachmentDirection dir);
@@ -132,7 +133,6 @@ class Bank : public AttributesOwner
   size_t getNextPresetPosition() const;
   size_t getPreviousPresetPosition() const;
 
-  Uuid m_uuid;
   Uuid m_attachedToBankWithUuid;
   std::string m_name;
   std::string m_serializationDate;

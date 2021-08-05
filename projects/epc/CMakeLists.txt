@@ -24,6 +24,7 @@ IF (BUILD_PLAYGROUND)
 ENDIF ()
 
 IF (BUILD_WEBUI)
+    add_subdirectory(syncJS)
     add_subdirectory(web-ui)
 ENDIF ()
 

@@ -6,6 +6,7 @@ import com.google.gwt.canvas.client.Canvas;
 import com.google.gwt.canvas.dom.client.Context2d;
 import com.google.gwt.core.client.EntryPoint;
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.core.client.Scheduler.RepeatingCommand;
 import com.google.gwt.core.client.Scheduler.ScheduledCommand;
@@ -103,26 +104,44 @@ public class NonMaps extends Mouseing implements EntryPoint {
 		initHandlers(canvas);
 		setupTimer();
 
+		connectSyncedDatabase();
+
 		server.startPolling();
 	}
 
+	public static native void log(JavaScriptObject json) /*-{
+		console.log(JSON.stringify(json));
+	}-*/;
+
+	public void onSync(String table, String uuid, JavaScriptObject json) {
+		Tracer.log("sync:" + table + "," + uuid);
+		log(json);
+	}
+
+	public native void connectSyncedDatabase() /*-{
+		c = this.@com.nonlinearlabs.client.NonMaps::onSync(Ljava/lang/String;Ljava/lang/String;Lcom/google/gwt/core/client/JavaScriptObject;);
+		$wnd.syncDB.register(function(table, uuid, obj) {
+			c(table, uuid, obj);
+		 });
+	}-*/;
+
 	private boolean setScaling(DisplayScaling s) {
 		switch (s) {
-		case percent_100:
-			setPixelFactor(1.0);
-			break;
-		case percent_125:
-			setPixelFactor(1.25);
-			break;
-		case percent_150:
-			setPixelFactor(1.5);
-			break;
-		case percent_50:
-			setPixelFactor(0.5);
-			break;
-		case percent_75:
-			setPixelFactor(0.75);
-			break;
+			case percent_100:
+				setPixelFactor(1.0);
+				break;
+			case percent_125:
+				setPixelFactor(1.25);
+				break;
+			case percent_150:
+				setPixelFactor(1.5);
+				break;
+			case percent_50:
+				setPixelFactor(0.5);
+				break;
+			case percent_75:
+				setPixelFactor(0.75);
+				break;
 		}
 
 		return true;
