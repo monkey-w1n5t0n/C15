@@ -1074,7 +1074,6 @@ input[type="range"]::-moz-range-track {
 	width: 224px;
 	height: 242px;
 	background: url(pipette.png) top left;
-	z-index: 1;
 }
 
 .ctxt-menu-content .nohover:hover {
