@@ -1,0 +1,2 @@
+
+var syncPort = ":@SYNCJS_WEBSOCKET_PORT@";
