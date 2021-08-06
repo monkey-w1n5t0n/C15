@@ -22,4 +22,15 @@ void ButtonPanel::setLed(int idx, bool state)
     p->setLed(idx, state);
 }
 
+std::optional<bool> ButtonPanel::pollButton(int buttonIdx)
+{
+  for(auto& c: m_columns)
+  {
+    auto ret = c->getButtonState(buttonIdx);
+    if(ret.has_value())
+      return ret;
+  }
+  return std::nullopt;
+}
+
 #endif

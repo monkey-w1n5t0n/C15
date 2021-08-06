@@ -17,4 +17,15 @@ void PanelUnit::setLed(int idx, bool state)
     p->setLed(idx, state);
 }
 
+std::optional<bool> PanelUnit::pollButtonState(int button)
+{
+  for(auto& p: m_panels)
+  {
+    auto res = p->pollButton(button);
+    if(res.has_value())
+      return res;
+  }
+  return std::nullopt;
+}
+
 #endif

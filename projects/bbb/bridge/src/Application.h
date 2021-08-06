@@ -11,6 +11,10 @@ class WiFiManager;
 class USBManager;
 class FileSystemSync;
 
+#ifdef _DEVELOPMENT_PC
+class Window;
+#endif
+
 class Application
 {
  public:
@@ -38,4 +42,11 @@ class Application
   std::unique_ptr<USBManager> m_usbManager;
   std::unique_ptr<FileSystemSync> m_fsSync;
   std::unique_ptr<UpdateService> m_epcUpdateService;
+  std::unique_ptr<ButtonPollService> m_buttonPollService;
+
+#ifdef _DEVELOPMENT_PC
+  Window* m_window;
+ public:
+  Window* getWindow();
+#endif
 };

@@ -22,6 +22,7 @@ class BaseUnit : public HardwareUserInterfaceUnit, public sigc::trackable
   void init();
 
   PlayPanel &getPlayPanel();
+  void endSplashScreen();
 
  private:
   void respectUsageMode(const Setting *s);

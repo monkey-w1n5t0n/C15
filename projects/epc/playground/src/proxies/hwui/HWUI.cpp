@@ -864,3 +864,10 @@ std::shared_ptr<ScopedGuard::Lock> HWUI::getParameterFocusLockGuard()
 {
   return m_parameterFocusLock.lock();
 }
+
+void HWUI::endSplashscreen()
+{
+  getBaseUnit().getPlayPanel().getSOLED().resetSplash();
+  getBaseUnit().endSplashScreen();
+  getPanelUnit().getEditPanel().getBoled().setupFocusAndMode(getFocusAndMode());
+}

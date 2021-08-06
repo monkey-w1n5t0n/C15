@@ -13,6 +13,7 @@ class ButtonColumn : public Gtk::VBox
   virtual ~ButtonColumn();
 
   void setLed(int idx, bool state);
+  std::optional<bool> getButtonState(int buttonId);
 
  private:
   Button* m_buttons[4];

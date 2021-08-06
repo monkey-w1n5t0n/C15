@@ -24,4 +24,14 @@ void ButtonColumn::setLed(int idx, bool state)
     p->setLed(idx, state);
 }
 
+std::optional<bool> ButtonColumn::getButtonState(int buttonId)
+{
+  for(auto& b: m_buttons) {
+    auto res = b->pollState(buttonId);
+    if(res.has_value())
+      return res.value();
+  }
+  return std::nullopt;
+}
+
 #endif

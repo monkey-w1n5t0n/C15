@@ -8,6 +8,7 @@
 #include "device-settings/BaseUnitUIMode.h"
 #include <nltools/messaging/Message.h>
 #include <proxies/hwui/HWUI.h>
+#include <proxies/hwui/base-unit/soled/SplashScreenUsageMode.h>
 
 BaseUnit::BaseUnit()
 {
@@ -21,6 +22,7 @@ BaseUnit::~BaseUnit() = default;
 void BaseUnit::init()
 {
   m_playPanel.getSOLED().init();
+  setUsageMode(new SplashScreenUsageMode());
 }
 
 void BaseUnit::onBBBBConnected()
@@ -66,4 +68,15 @@ void BaseUnit::onTimeout()
 PlayPanel &BaseUnit::getPlayPanel()
 {
   return m_playPanel;
+}
+
+void BaseUnit::endSplashScreen()
+{
+  if(Application::exists())
+  {
+    if(auto setting = Application::get().getSettings()->getSetting<BaseUnitUIMode>())
+    {
+      respectUsageMode(setting.get());
+    }
+  }
 }

@@ -63,8 +63,7 @@ void PresetManager::init()
   PerformanceTimer timer(__PRETTY_FUNCTION__);
 
   auto loadingLock = m_isLoading.lock();
-
-  auto scope = getUndoScope().startTrashTransaction();
+  auto scope = UNDO::Scope::startTrashTransaction();
   auto transaction = scope->getTransaction();
   auto path = Application::get().getOptions()->getPresetManagerPath();
   auto file = Gio::File::create_for_path(path);
@@ -80,9 +79,11 @@ void PresetManager::init()
     fixMissingPresetSelections(transaction);
   }
 
-  auto hwui = Application::get().getHWUI();
-  hwui->getPanelUnit().getEditPanel().getBoled().setupFocusAndMode(hwui->getFocusAndMode());
-  hwui->getBaseUnit().getPlayPanel().getSOLED().resetSplash();
+  if(Application::exists()) {
+    auto hwui = Application::get().getHWUI();
+    hwui->endSplashscreen();
+  }
+
   m_sigLoadHappened.send();
   onChange();
 }

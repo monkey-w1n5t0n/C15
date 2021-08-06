@@ -92,6 +92,8 @@ class HWUI
 
   std::shared_ptr<ScopedGuard::Lock> getParameterFocusLockGuard();
 
+  void endSplashscreen();
+
  private:
   void exportOled(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const std::string &fileName) const;
 

@@ -1,5 +1,6 @@
 #include <proxies/hwui/controls/Button.h>
 #include <proxies/hwui/FrameBuffer.h>
+#include "../../../../../../bbb/bridge/src/ui/Button.h"
 
 Button::Button(const Glib::ustring &caption, int buttonID)
     : Button(caption, (Buttons) buttonID)

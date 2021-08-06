@@ -1,8 +1,6 @@
 SET(DOCKERNAME nl-epc2-${ARCH_VERSION}-host-os)
 SET(USER $ENV{USER})
 
-message("Arch is ${ARCH_VERSION}")
-
 SET(HOST_PACKAGES ${SHARED_PACKAGES} 
   nano vi mc arch-install-scripts dosfstools cmake make pkgconf gcc git wget unzip 
   jdk11-openjdk fuse-overlayfs fuse3 pacman-contrib typescript archiso

@@ -56,4 +56,9 @@ void Window::onFrameBufferTimestampedMessageReceived(const nltools::msg::SetTime
   m_playPanel.setFrameBuffer(msg.m_oledMessage);
 }
 
+bool Window::pollButtonState(int button)
+{
+  return m_editPanel.pollButtonState(button).value_or(false);
+}
+
 #endif

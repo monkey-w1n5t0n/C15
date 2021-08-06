@@ -39,7 +39,7 @@ namespace nltools
 
          WiFiPasswordChanged, WiFiSSIDChanged, WiFiSetSSID, WiFiSetPassword, WiFiEnable,
 
-         NotifyHardwareSourceChanged,
+         NotifyHardwareSourceChanged, ButtonPollRequest, ButtonPollAnswer,
 
          MidiSimpleMessage, MidiAck, MidiProgramChange, MidiBridgeSettings, MidiSettings, MidiHardwareChange,
 

@@ -111,3 +111,12 @@ void Button::on_released()
   get_style_context()->remove_class("pressed");
   m_pressed = false;
 }
+
+std::optional<bool> Button::pollState(int idx)
+{
+  if(m_buttonId == idx)
+  {
+    return m_pressed;
+  }
+  return std::nullopt;
+}

@@ -13,6 +13,8 @@ class PanelUnit : public Gtk::HBox
 
   void setLed(int idx, bool state);
 
+  std::optional<bool> pollButtonState(int button);
+
  private:
   std::vector<std::unique_ptr<ButtonPanel>> m_panels;
 };

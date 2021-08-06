@@ -13,6 +13,7 @@ class Button : public Gtk::Button
   virtual ~Button();
 
   void setLed(int idx, bool state);
+  std::optional<bool> pollState(int idx);
 
  protected:
   bool on_draw(const ::Cairo::RefPtr< ::Cairo::Context>& cr) override;

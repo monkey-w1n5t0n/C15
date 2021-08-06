@@ -35,6 +35,7 @@ Application::Application(int numArgs, char **argv)
     , m_usbManager(std::make_unique<USBManager>())
     , m_fsSync(std::make_unique<FileSystemSync>())
     , m_epcUpdateService(std::make_unique<UpdateService>())
+    , m_buttonPollService(std::make_unique<ButtonPollService>())
 {
 }
 
@@ -58,6 +59,7 @@ void Application::run()
   char **argv = nullptr;
   auto app = Gtk::Application::create(numArgs, argv, "com.nonlinearlabs.bbbb");
   Window window;
+  m_window = &window;
   app->run(window);
 }
 
@@ -80,3 +82,10 @@ Bridges *Application::getBridges()
 {
   return m_bridges.get();
 }
+
+#ifdef _DEVELOPMENT_PC
+Window *Application::getWindow()
+{
+  return m_window;
+}
+#endif

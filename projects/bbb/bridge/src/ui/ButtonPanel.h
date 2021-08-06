@@ -11,6 +11,7 @@ class ButtonPanel : public Gtk::HBox
   explicit ButtonPanel(int firstButtonId);
 
   void setLed(int idx, bool state);
+  std::optional<bool> pollButton(int buttonIdx);
 
  private:
   std::array<std::unique_ptr<ButtonColumn>, 6> m_columns;

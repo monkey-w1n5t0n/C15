@@ -425,6 +425,28 @@ namespace nltools
       bool pressed;
     };
 
+    struct ButtonPollRequest
+    {
+      constexpr static MessageType getType()
+      {
+        return MessageType::ButtonPollRequest;
+      }
+
+      int8_t buttonId;
+    };
+
+
+    struct ButtonPollAnswer
+    {
+      constexpr static MessageType getType()
+      {
+        return MessageType::ButtonPollAnswer;
+      }
+
+      int8_t buttonId;
+      bool state;
+    };
+
     struct SetRibbonLEDMessage
     {
       constexpr static MessageType getType()

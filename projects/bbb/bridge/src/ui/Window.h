@@ -25,6 +25,9 @@ class Window : public Gtk::Window
   Window();
   virtual ~Window();
 
+#ifdef _DEVELOPMENT_PC
+  bool pollButtonState(int button);
+#endif
  private:
   void onFrameBufferMessageReceived(const nltools::msg::SetOLEDMessage &msg);
   void onFrameBufferTimestampedMessageReceived(const nltools::msg::SetTimestampedOledMessage &msg);
