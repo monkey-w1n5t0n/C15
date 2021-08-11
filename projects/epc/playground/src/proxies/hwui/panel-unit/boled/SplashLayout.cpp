@@ -103,6 +103,11 @@ void SplashLayout::finish()
     boled.resetOverlay();
 }
 
+bool SplashLayout::showing()
+{
+  return s_splash != nullptr;
+}
+
 void SplashLayout::setStatus(const std::string &msg)
 {
   if(s_splash)

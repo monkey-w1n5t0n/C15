@@ -8,6 +8,12 @@ class SplashScreenLayout : public Layout
   typedef Layout super;
 
  public:
+  typedef std::chrono::steady_clock tClock;
   SplashScreenLayout();
   ~SplashScreenLayout() override;
+
+  std::chrono::milliseconds getAge() const;
+
+ private:
+  std::chrono::steady_clock::time_point m_dateOfBirth;
 };

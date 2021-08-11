@@ -31,6 +31,7 @@ void FromButtonsBridge::pollKey(int8_t key)
   msg.pressed = Application::get().getWindow()->pollButtonState(key);
 #endif
 
+  //m_sender->send
   nltools::msg::send(nltools::msg::EndPoint::Playground, msg);
 }
 

@@ -1,5 +1,8 @@
 #include <nltools/logging/Log.h>
 #include "SplashScreenUsageMode.h"
+#include <Application.h>
+#include <device-settings/Settings.h>
+#include <device-settings/BaseUnitUIMode.h>
 
 SplashScreenUsageMode::SplashScreenUsageMode()
     : UsageMode()
@@ -46,5 +49,14 @@ void SplashScreenUsageMode::checkAffengriff()
   if(std::all_of(m_buttonStates.begin(), m_buttonStates.end(), isTrue))
   {
     nltools::Log::error("Affengriff detected!");
+
+    if(Application::exists())
+    {
+      auto settings = Application::get().getSettings();
+      if(auto uiMode = settings->getSetting<BaseUnitUIMode>())
+      {
+        uiMode->set(BaseUnitUIModes::Setup);
+      }
+    }
   }
 }

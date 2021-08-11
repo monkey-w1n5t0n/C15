@@ -18,6 +18,7 @@
 #include <groups/MacroControlsGroup.h>
 #include <http/UndoScope.h>
 #include <nltools/messaging/Message.h>
+#include <proxies/hwui/base-unit/soled/SplashScreenUsageMode.h>
 
 PanelUnit::PanelUnit()
 {
@@ -101,7 +102,7 @@ ParameterId PanelUnit::choseHWBestSourceForMC(const ParameterId &mcParamId) cons
 
 void PanelUnit::init()
 {
-  setUsageMode(new PanelUnitParameterEditMode());
+  setUsageMode(new SplashScreenUsageMode());
 
   for(auto &led : m_leds)
     led->init();

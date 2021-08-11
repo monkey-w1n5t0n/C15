@@ -4,6 +4,7 @@
 #include <memory>
 #include <glibmm/ustring.h>
 #include <io/UpdateService.h>
+#include <io/ButtonPollService.h>
 
 class BBBBOptions;
 class Bridges;

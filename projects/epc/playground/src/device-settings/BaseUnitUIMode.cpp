@@ -15,13 +15,13 @@ BaseUnitUIMode::~BaseUnitUIMode()
 
 const std::vector<Glib::ustring> &BaseUnitUIMode::enumToString() const
 {
-  static std::vector<Glib::ustring> s_modeNames = { "play", "parameter-edit", "banks", "presets" };
+  static std::vector<Glib::ustring> s_modeNames = { "play", "parameter-edit", "banks", "presets", "setup" };
   return s_modeNames;
 }
 
 const std::vector<Glib::ustring> &BaseUnitUIMode::enumToDisplayString() const
 {
-  static std::vector<Glib::ustring> s_modeNames = { "Play", "Parameter Edit", "Banks", "Presets" };
+  static std::vector<Glib::ustring> s_modeNames = { "Play", "Parameter Edit", "Banks", "Presets", "Setup" };
   return s_modeNames;
 }
 

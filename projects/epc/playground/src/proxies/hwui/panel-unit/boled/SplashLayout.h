@@ -15,6 +15,7 @@ class SplashLayout : public InfoLayout
 
   static void start();
   static void finish();
+  static bool showing();
   static void setStatus(const std::string &msg);
   static void addStatus(const std::string &msg);
 

@@ -16,22 +16,7 @@
 #include "SoledHeader.h"
 #include "DirectLoadIndicator.h"
 #include <presets/Preset.h>
-
-class ShortenLabel : public Label
-{
- public:
-  ShortenLabel(const Glib::ustring &text, const Rect &pos)
-      : Label(StringAndSuffix { text }, pos)
-  {
-  }
-
- protected:
-  StringAndSuffix shortenStringIfNeccessary(const std::shared_ptr<Font> &font,
-                                            const StringAndSuffix &text) const override
-  {
-    return StringAndSuffix { TextCropper::shortenStringIfNeccessary(font, text.text, getPosition().getWidth()) };
-  }
-};
+#include <proxies/hwui/base-unit/soled/controls/ShortenLabel.h>
 
 PresetsLayout::PresetsLayout()
     : super(Application::get().getHWUI()->getBaseUnit().getPlayPanel().getSOLED())

@@ -8,6 +8,7 @@ enum class BaseUnitUIModes
   ParameterEdit = 1,
   Banks = 2,
   Presets = 3,
+  Setup = 4,
 };
 
 class BaseUnitUIMode : public EnumSetting<BaseUnitUIModes>

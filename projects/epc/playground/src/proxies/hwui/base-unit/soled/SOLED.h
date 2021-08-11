@@ -18,4 +18,7 @@ class SOLED : public OLEDProxy
  private:
   void onBaseUnitUIModeChange(const Setting *s);
   void toggleScreenSaver(bool enable);
+  bool isSplashScreenLayoutInstalled();
+
+  bool m_splashInstalled = true;
 };

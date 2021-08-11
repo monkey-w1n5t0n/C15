@@ -32,7 +32,10 @@
 #include <giomm.h>
 #include <presets/PresetPartSelection.h>
 #include <proxies/hwui/FrameBuffer.h>
+#include <proxies/hwui/base-unit/soled/SplashScreenLayout.h>
 #include "UsageMode.h"
+#include <proxies/hwui/panel-unit/boled/SplashLayout.h>
+#include <device-settings/BaseUnitUIMode.h>
 
 HWUI::HWUI()
     : m_voiceGoupSignal {}
@@ -41,10 +44,15 @@ HWUI::HWUI()
     , m_buttonStates { false }
     , m_focusAndMode(UIFocus::Parameters, UIMode::Select)
     , m_blinkCount(0)
-    , m_setupJob(1, [this] {
-      m_panelUnit.setupFocusAndMode(m_focusAndMode);
-      m_baseUnit.setupFocusAndMode(m_focusAndMode);
-    })
+    , m_setupJob(1,
+                 [this]
+                 {
+                   if(!m_isInSplash)
+                   {
+                     m_panelUnit.setupFocusAndMode(m_focusAndMode);
+                     m_baseUnit.setupFocusAndMode(m_focusAndMode);
+                   }
+                 })
 {
 
   if(isatty(fileno(stdin)))
@@ -187,6 +195,14 @@ void HWUI::onKeyboardLineRead(Glib::RefPtr<Gio::AsyncResult> &res)
       {
         onButtonPressed(Buttons::BUTTON_INFO, true);
         onButtonPressed(Buttons::BUTTON_INFO, false);
+      }
+      else if(line == "setup")
+      {
+        auto settings = Application::get().getSettings();
+        if(auto uiMode = settings->getSetting<BaseUnitUIMode>())
+        {
+          uiMode->set(BaseUnitUIModes::Setup);
+        }
       }
       else if(line == "!666")
       {
@@ -519,11 +535,13 @@ void HWUI::undoableSetFocusAndMode(UNDO::Transaction *transaction, FocusAndMode 
   auto swapData = UNDO::createSwapData(restrictFocusAndMode(focusAndMode));
   auto oldSwap = UNDO::createSwapData(m_focusAndMode);
 
-  transaction->addSimpleCommand([=](UNDO::Command::State) {
-    swapData->swapWith(m_focusAndMode);
-    oldSwap->swapWith(m_oldFocusAndMode);
-    setupFocusAndMode();
-  });
+  transaction->addSimpleCommand(
+      [=](UNDO::Command::State)
+      {
+        swapData->swapWith(m_focusAndMode);
+        oldSwap->swapWith(m_oldFocusAndMode);
+        setupFocusAndMode();
+      });
 }
 
 FocusAndMode HWUI::getFocusAndMode() const
@@ -867,7 +885,27 @@ std::shared_ptr<ScopedGuard::Lock> HWUI::getParameterFocusLockGuard()
 
 void HWUI::endSplashscreen()
 {
-  getBaseUnit().getPlayPanel().getSOLED().resetSplash();
-  getBaseUnit().endSplashScreen();
-  getPanelUnit().getEditPanel().getBoled().setupFocusAndMode(getFocusAndMode());
+  constexpr auto cMIN_SPLASH_TIME = std::chrono::seconds(3);
+
+  auto &soled = getBaseUnit().getPlayPanel().getSOLED();
+  if(auto splashScreen = dynamic_cast<SplashScreenLayout *>(soled.getLayout().get()))
+  {
+    auto ageOfScreen = splashScreen->getAge();
+    auto remainingTime = cMIN_SPLASH_TIME - ageOfScreen;
+    nltools::Log::error("age:", ageOfScreen.count(), "ms \tRemaining Time:", remainingTime.count(), "ms");
+    if(remainingTime.count() > 0)
+    {
+      Glib::MainContext::get_default()->signal_timeout().connect_once(
+          [this]()
+          {
+            SplashLayout::finish();
+            nltools::Log::error("Uninstalling SplashScreen!");
+            getBaseUnit().getPlayPanel().getSOLED().resetSplash();
+            getBaseUnit().endSplashScreen();
+            m_isInSplash = false;
+            setupFocusAndMode();
+          },
+          remainingTime.count());
+    }
+  }
 }

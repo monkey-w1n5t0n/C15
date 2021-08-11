@@ -32,7 +32,7 @@ class OLEDProxy : public Uncopyable
   void setOverlay(Layout *layout);
   void setOverlay(tLayoutPtr layout);
 
-  void resetOverlay();
+  virtual void resetOverlay();
 
   void invalidate();
   void clear();

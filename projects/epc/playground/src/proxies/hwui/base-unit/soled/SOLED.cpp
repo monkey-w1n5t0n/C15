@@ -9,6 +9,7 @@
 #include "device-settings/Settings.h"
 #include "device-settings/BaseUnitUIMode.h"
 #include "SOLEDScreenSaver.h"
+#include "SoledSetupLayout.h"
 #include <proxies/hwui/controls/Rect.h>
 #include <proxies/hwui/FrameBuffer.h>
 #include <device-settings/ScreenSaverTimeoutSetting.h>
@@ -29,16 +30,22 @@ SOLED::~SOLED()
 
 void SOLED::init()
 {
+  m_splashInstalled = true;
   reset(new SplashScreenLayout());
 }
 
 void SOLED::resetSplash()
 {
+  m_splashInstalled = false;
   onBaseUnitUIModeChange(Application::get().getSettings()->getSetting<BaseUnitUIMode>().get());
 }
 
 void SOLED::onBaseUnitUIModeChange(const Setting *s)
 {
+  if(isSplashScreenLayoutInstalled()) {
+    return;
+  }
+
   auto d = dynamic_cast<const BaseUnitUIMode *>(s);
 
   switch(d->get())
@@ -58,8 +65,13 @@ void SOLED::onBaseUnitUIModeChange(const Setting *s)
     case BaseUnitUIModes::Presets:
       reset(new PresetsLayout());
       break;
+
+    case BaseUnitUIModes::Setup:
+      reset(new SoledSetupLayout());
+      break;
   }
 }
+
 void SOLED::toggleScreenSaver(bool enable)
 {
   if(enable)
@@ -70,4 +82,9 @@ void SOLED::toggleScreenSaver(bool enable)
   {
     resetOverlay();
   }
+}
+
+bool SOLED::isSplashScreenLayoutInstalled()
+{
+  return m_splashInstalled;
 }

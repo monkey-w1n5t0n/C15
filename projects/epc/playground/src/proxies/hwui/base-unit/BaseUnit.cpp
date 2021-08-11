@@ -6,6 +6,7 @@
 #include "Application.h"
 #include "device-settings/Settings.h"
 #include "device-settings/BaseUnitUIMode.h"
+#include "BaseUnitSetupMode.h"
 #include <nltools/messaging/Message.h>
 #include <proxies/hwui/HWUI.h>
 #include <proxies/hwui/base-unit/soled/SplashScreenUsageMode.h>
@@ -51,6 +52,10 @@ void BaseUnit::respectUsageMode(const Setting *s)
 
     case BaseUnitUIModes::Presets:
       setUsageMode(new BaseUnitPresetsMode());
+      break;
+
+    case BaseUnitUIModes::Setup:
+      setUsageMode(new BaseUnitSetupMode());
       break;
   }
 }

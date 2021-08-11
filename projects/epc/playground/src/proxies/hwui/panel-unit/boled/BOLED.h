@@ -30,6 +30,7 @@ class BOLED : public OLEDProxy, public sigc::trackable
   void showUndoScreen();
 
   void bruteForce();
+  void resetOverlay() override;
 
  private:
   void toggleScreenSaver(bool enabled);

@@ -12,25 +12,9 @@
 #include <device-settings/Settings.h>
 #include <proxies/hwui/controls/LabelRegular8.h>
 #include <proxies/hwui/controls/DottedLine.h>
-#include <proxies/hwui/TextCropper.h>
+#include <proxies/hwui/base-unit/soled/controls/ShortenLabel.h>
 #include "SoledHeader.h"
 #include "DirectLoadIndicator.h"
-
-class ShortenLabel : public Label
-{
- public:
-  ShortenLabel(const Glib::ustring &text, const Rect &pos)
-      : Label(StringAndSuffix { text }, pos)
-  {
-  }
-
- protected:
-  StringAndSuffix shortenStringIfNeccessary(const std::shared_ptr<Font> &font,
-                                            const StringAndSuffix &text) const override
-  {
-    return StringAndSuffix { TextCropper::shortenStringIfNeccessary(font, text.text, getPosition().getWidth()) };
-  }
-};
 
 BanksLayout::BanksLayout()
     : super(Application::get().getHWUI()->getBaseUnit().getPlayPanel().getSOLED())

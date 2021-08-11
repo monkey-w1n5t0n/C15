@@ -170,4 +170,6 @@ class HWUI
 
   DelayedJob m_setupJob;
   ScopedGuard m_parameterFocusLock;
+
+  bool m_isInSplash = true;
 };

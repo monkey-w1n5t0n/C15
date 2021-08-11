@@ -39,6 +39,11 @@ void BOLED::init()
       sigc::mem_fun(this, &BOLED::toggleScreenSaver));
 }
 
+void BOLED::resetOverlay()
+{
+  OLEDProxy::resetOverlay();
+}
+
 void BOLED::toggleScreenSaver(bool enabled)
 {
   if(enabled)
