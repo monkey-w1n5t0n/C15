@@ -30,14 +30,14 @@ class PresetDualParameterGroups : public AttributesOwner
 
   GroupsMap& getGroups(VoiceGroup vg);
 
-  SoundType getType() const;
+  [[nodiscard]] SoundType getType() const;
 
   virtual void setType(UNDO::Transaction* transaction, SoundType type);
 
   void forEachParameter(const std::function<void(const PresetParameter*)>& cb) const;
   void forEachParameter(const std::function<void(PresetParameter*)>& cb);
-  PresetParameterGroup* findParameterGroup(const GroupId& id) const;
-  PresetParameter* findParameterByID(ParameterId id, bool throwIfMissing) const;
+  [[nodiscard]] PresetParameterGroup* findParameterGroup(const GroupId& id) const;
+  [[nodiscard]] PresetParameter* findParameterByID(ParameterId id, bool throwIfMissing) const;
 
   template <VoiceGroup VG> void forEachParameter(const std::function<void(PresetParameter*)>& cb)
   {
@@ -51,17 +51,18 @@ class PresetDualParameterGroups : public AttributesOwner
   void writeGroups(Writer& writer, const Preset* other, VoiceGroup vgOfThis, VoiceGroup vgOfOther) const;
   PresetParameterGroup* findOrCreateParameterGroup(const GroupId& id);
 
-  size_t getNumGroups(const VoiceGroup& vg) const;
-  std::vector<std::pair<GroupId, const PresetParameterGroup*> > getGroups(const VoiceGroup& vg) const;
+  [[nodiscard]] size_t getNumGroups(const VoiceGroup& vg) const;
+  [[nodiscard]] std::vector<std::pair<GroupId, const PresetParameterGroup*> > getGroups(const VoiceGroup& vg) const;
 
  protected:
   void copyFrom(UNDO::Transaction* transaction, const PresetDualParameterGroups* other);
   void copyFrom(UNDO::Transaction* transaction, const EditBuffer* other);
 
+  SoundType m_type;
+
  private:
   void initEmpty();
 
-  SoundType m_type;
   std::array<GroupsMap, static_cast<size_t>(VoiceGroup::NumGroups)> m_parameterGroups;
 
   friend class PresetParameterVoiceGroupSerializer;

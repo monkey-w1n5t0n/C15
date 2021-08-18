@@ -13,7 +13,7 @@
 #include <device-settings/Settings.h>
 #include <http/UpdateDocumentMaster.h>
 #include <sync/JsonAdlSerializers.h>
-
+#include <proxies/hwui/panel-unit/boled/SplashLayout.h>
 
 std::string to_string(Bank::AttachmentDirection dir);
 
