@@ -1,26 +1,36 @@
-declare var syncPort: string;
+import { ReactiveVar } from 'meteor/reactive-var';
+
+var syncPort: string = ":8893";
 
 interface SyncedItem {
-    table: string,
-    uuid: string,
+    topic: string,
     state: any
 }
 
-type Callback = (table: string, uuid: string, state: any) => void;
+enum DatabaseEvent {
+    Add,
+    Update,
+    Remove
+}
 
-class SyncedDatabase {
+type SyncedData = {};
+
+
+type Topic = string;
+
+export class SyncedItemDatabase {
     constructor() {
         this.connect();
     }
 
-    register(cb: Callback): number {
-        var h = this.handle++;
-        this.listeners.set(h, cb);
-        return h;
+    public queryItem(topic: Topic): SyncedData {
+        return this.queryVar(topic).get();
     }
 
-    unregister(handle: number) {
-        this.listeners.delete(handle);
+    public queryVar(topic: Topic): ReactiveVar<SyncedData> {
+        if (!this.database.has(topic))
+            this.database.set(topic, new ReactiveVar<SyncedData>({}));
+        return this.database.get(topic);
     }
 
     private connect() {
@@ -33,12 +43,7 @@ class SyncedDatabase {
     }
 
     private onOpen() {
-        this.database.forEach((v, k) => {
-            var key = k.split("/", 2);
-            this.listeners.forEach((l) => l(key[0], key[1], {}));
-        });
-
-        this.database.clear();
+        this.database.forEach((v, k) => v.set(null));
         this.socket.send(JSON.stringify({ 'sync': {} }));
     }
 
@@ -54,7 +59,7 @@ class SyncedDatabase {
         this.disconnect();
 
         if (this.reconnectTimeout == -1) {
-            this.reconnectTimeout = setTimeout(() => {
+            this.reconnectTimeout = window.setTimeout(() => {
                 this.reconnectTimeout = -1;
                 this.connect();
             }, 1000);
@@ -74,24 +79,18 @@ class SyncedDatabase {
         reader.onload = () => {
             var j = JSON.parse(reader.result as string);
             j.forEach((c: SyncedItem) => {
-                var key = c.table + "/" + c.uuid;
-                if (Object.keys(c.state).length == 0)
-                    this.database.delete(key);
-                else
-                    this.database.set(key, c.state);
-
-                this.listeners.forEach((l) => l(c.table, c.uuid, c.state));
+                if (!c.state || Object.keys(c.state).length == 0) {
+                    this.queryVar(c.topic).set(null);
+                }
+                else {
+                    this.queryVar(c.topic).set(c.state);
+                }
             });
         }
         reader.readAsText(data);
     }
 
     private socket!: WebSocket;
-    private database = new Map<String, any>();
+    private database = new Map<Topic, ReactiveVar<SyncedData>>();
     private reconnectTimeout = -1;
-
-    private handle = 0;
-    private listeners = new Map<number, Callback>();
 }
-
-(window as any).syncDB = new SyncedDatabase();

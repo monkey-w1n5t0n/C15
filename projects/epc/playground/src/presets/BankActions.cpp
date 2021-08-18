@@ -484,7 +484,7 @@ void BankActions::insertBank(Bank *bank, Bank *targetBank, size_t insertPos)
   size_t i = 0;
 
   bank->forEachPreset([&](auto p) {
-    targetBank->insertPreset(transaction, insertPos + i, std::make_unique<Preset>(targetBank, *p, true));
+    targetBank->insertPreset(transaction, insertPos + i, std::make_unique<Preset>(targetBank, *p));
     i++;
   });
 }

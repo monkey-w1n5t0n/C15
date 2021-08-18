@@ -31,8 +31,8 @@ class Preset : public PresetDualParameterGroups, public SyncedItem
 
  public:
   explicit Preset(UpdateDocumentContributor *parent);
-  Preset(UpdateDocumentContributor *parent, const Preset &other, bool ignoreUuids);
-  Preset(UpdateDocumentContributor *parent, const EditBuffer &editBuffer, bool copyUUID = false);
+  Preset(UpdateDocumentContributor *parent, const Preset &other);
+  Preset(UpdateDocumentContributor *parent, const EditBuffer &editBuffer);
   Preset(UpdateDocumentContributor *parent, const EditBuffer &editBuffer, Uuid uuid);
   ~Preset() override;
 
@@ -53,6 +53,7 @@ class Preset : public PresetDualParameterGroups, public SyncedItem
 
   // accessors
   Glib::ustring getName() const;
+  const Uuid &getUuid() const;
   bool isDual() const;
   Glib::ustring getDisplayNameWithSuffixes(bool addSpace) const;
 
@@ -117,10 +118,10 @@ class Preset : public PresetDualParameterGroups, public SyncedItem
 
   Signal<void> m_onChanged;
 
-  sigc::slot<nlohmann::json()> m_render;
-
   // e.g. Preset was generated from editbuffer which has been initialized by "3: Pianos / 5: HonkyTonk"
   std::optional<std::string> m_originDescription;
+
+  Uuid m_uuid;
 
   friend class PresetSerializer;
   friend class PresetSettingsSerializer;

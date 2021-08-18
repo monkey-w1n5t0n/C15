@@ -104,7 +104,7 @@ public class NonMaps extends Mouseing implements EntryPoint {
 		initHandlers(canvas);
 		setupTimer();
 
-		connectSyncedDatabase();
+		// connectSyncedDatabase();
 
 		server.startPolling();
 	}

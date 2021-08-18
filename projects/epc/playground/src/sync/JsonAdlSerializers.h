@@ -2,6 +2,8 @@
 
 #include <presets/UndoableVector.h>
 #include <tools/Uuid.h>
+#include <ParameterId.h>
+#include <GroupId.h>
 
 namespace nlohmann
 {
@@ -28,4 +30,21 @@ namespace nlohmann
       j = v.raw();
     }
   };
+
+  template <> struct adl_serializer<ParameterId>
+  {
+    static void to_json(json &j, const ParameterId &v)
+    {
+      j = v.toString();
+    }
+  };
+
+  template <> struct adl_serializer<GroupId>
+  {
+    static void to_json(json &j, const GroupId &v)
+    {
+      j = v.toString();
+    }
+  };
+
 }

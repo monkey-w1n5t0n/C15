@@ -1,17 +1,15 @@
 #include "SyncedItem.h"
 #include "SyncMaster.h"
+#include <tools/Uuid.h>
 
-SyncedItem::SyncedItem(SyncMaster &master, const char *table)
-    : m_master(master)
-    , m_table(table)
+SyncedItem::SyncedItem(SyncMaster &master)
+    : SyncedItem(master, Uuid().raw())
 {
-  m_master.add(this);
 }
 
-SyncedItem::SyncedItem(SyncMaster &master, const char *table, const Uuid &uuid)
+SyncedItem::SyncedItem(SyncMaster &master, const Topic &topic)
     : m_master(master)
-    , m_table(table)
-    , m_uuid(uuid)
+    , m_topic(topic)
 {
   m_master.add(this);
 }
@@ -21,21 +19,16 @@ SyncedItem::~SyncedItem()
   m_master.remove(this);
 }
 
-void SyncedItem::setUuid(const Uuid &uuid)
+void SyncedItem::setTopic(const Topic &topic)
 {
   m_master.remove(this);
-  m_uuid = uuid;
+  m_topic = topic;
   m_master.add(this);
 }
 
-const Uuid &SyncedItem::getUuid() const
+const SyncedItem::Topic &SyncedItem::getTopic() const
 {
-  return m_uuid;
-}
-
-const char *SyncedItem::getTable() const
-{
-  return m_table;
+  return m_topic;
 }
 
 const nlohmann::json &SyncedItem::getState() const

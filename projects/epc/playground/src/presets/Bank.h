@@ -33,7 +33,7 @@ class Bank : public AttributesOwner, public SyncedItem
   };
 
   explicit Bank(UpdateDocumentContributor *parent);
-  Bank(UpdateDocumentContributor *parent, const Bank &other, bool ignoreUuids);
+  Bank(UpdateDocumentContributor *parent, const Bank &other);
   ~Bank() override;
 
   void load(UNDO::Transaction *transaction, Glib::RefPtr<Gio::File> bankFolder, int numBank, int numBanks);
@@ -64,6 +64,7 @@ class Bank : public AttributesOwner, public SyncedItem
   Bank *getSlaveRight() const;
   Bank *getSlaveBottom() const;
   time_t getLastChangedTimestamp() const;
+  const Uuid &getUuid() const;
   nlohmann::json serialize() const override;
 
   void rename(const Glib::ustring &name);
@@ -73,7 +74,7 @@ class Bank : public AttributesOwner, public SyncedItem
   Preset *clonePreset(const Preset *p);
 
   // transactions
-  void copyFrom(UNDO::Transaction *transaction, const Bank *other, bool ignoreUuids);
+  void copyFrom(UNDO::Transaction *transaction, const Bank *other);
   void setName(UNDO::Transaction *transaction, const std::string &name);
   void setUuid(UNDO::Transaction *transaction, const Uuid &uuid);
   void selectPreset(UNDO::Transaction *transaction, const Uuid &uuid);
@@ -147,6 +148,7 @@ class Bank : public AttributesOwner, public SyncedItem
   tUpdateID m_presetsLastSavedForUpdateID = 0;
 
   Signal<void> m_sigBankChanged;
+  Uuid m_uuid;
 
   friend class PresetBankSerializer;
   friend class PresetBankMetadataSerializer;

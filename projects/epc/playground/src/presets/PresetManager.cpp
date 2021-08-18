@@ -35,7 +35,7 @@ constexpr static auto s_saveInterval = std::chrono::seconds(5);
 
 PresetManager::PresetManager(UpdateDocumentContributor *parent, bool readOnly)
     : ContentSection(parent)
-    , SyncedItem(parent->getRoot()->getSyncMaster(), "preset-manager", Uuid::none())
+    , SyncedItem(parent->getRoot()->getSyncMaster(), "/preset-manager")
     , m_banks(*this, nullptr)
     , m_editBuffer(std::make_unique<EditBuffer>(this))
     , m_initSound(std::make_unique<Preset>(this))
@@ -106,6 +106,7 @@ UpdateDocumentContributor::tUpdateID PresetManager::onChange(uint64_t flags)
   auto ret = UpdateDocumentContributor::onChange(flags);
   m_sigNumBanksChanged.send(getNumBanks());
   m_sigBankSelection.send(getSelectedBankUuid());
+  setDirty();
   return ret;
 }
 
@@ -497,18 +498,18 @@ void PresetManager::sortBanks(UNDO::Transaction *transaction, const std::vector<
 
 const std::set<int> &getUnavailableParametersBySoundType(SoundType t)
 {
-  static std::set<int> unavailableInSingleSound{
+  static std::set<int> unavailableInSingleSound {
     C15::PID::FB_Mix_Comb_Src,   C15::PID::FB_Mix_FX_Src,        C15::PID::FB_Mix_Osc_Src,   C15::PID::Out_Mix_To_FX,
     C15::PID::Split_Split_Point, C15::PID::Voice_Grp_Fade_From,  C15::PID::Voice_Grp_Tune,   C15::PID::FB_Mix_Osc,
     C15::PID::FB_Mix_SVF_Src,    C15::PID::Voice_Grp_Fade_Range, C15::PID::Voice_Grp_Volume,
   };
 
-  static std::set<int> unavailableInSplitSounds{
+  static std::set<int> unavailableInSplitSounds {
     C15::PID::FB_Mix_Comb_Src,     C15::PID::FB_Mix_FX_Src,        C15::PID::FB_Mix_Osc_Src, C15::PID::FB_Mix_SVF_Src,
     C15::PID::Voice_Grp_Fade_From, C15::PID::Voice_Grp_Fade_Range, C15::PID::FB_Mix_Osc,
   };
 
-  static std::set<int> unavailableInLayerSounds{ C15::PID::Split_Split_Point };
+  static std::set<int> unavailableInLayerSounds { C15::PID::Split_Split_Point };
 
   switch(t)
   {
@@ -536,7 +537,7 @@ void PresetManager::storeInitSound(UNDO::Transaction *transaction)
     currentState->copyVoiceGroup1IntoVoiceGroup2(transaction, {});
 
   static auto parameterGroupsToCloneInLayerSounds
-      = std::set<GroupId>{ GroupId{ "Unison", VoiceGroup::I }, GroupId{ "Mono", VoiceGroup::I } };
+      = std::set<GroupId> { GroupId { "Unison", VoiceGroup::I }, GroupId { "Mono", VoiceGroup::I } };
 
   if(currentSoundType == SoundType::Layer)
     currentState->copyVoiceGroup1IntoVoiceGroup2(transaction, parameterGroupsToCloneInLayerSounds);
@@ -711,7 +712,14 @@ std::pair<double, double> PresetManager::calcDefaultBankPositionFor(const Bank *
 
 size_t PresetManager::getBankPosition(const Uuid &uuid) const
 {
-  return m_banks.getIndexOf(uuid);
+  try
+  {
+    return m_banks.getIndexOf(uuid);
+  }
+  catch(...)
+  {
+    return 0;
+  }
 }
 
 void PresetManager::sanitizeBankClusterRelations(UNDO::Transaction *transaction)
@@ -801,7 +809,7 @@ void PresetManager::stressParam(UNDO::Transaction *trans, Parameter *param)
   {
     m_editBuffer->undoableSelectParameter(trans, param, true);
   }
-  param->stepCPFromHwui(trans, g_random_boolean() ? -1 : 1, ButtonModifiers{});
+  param->stepCPFromHwui(trans, g_random_boolean() ? -1 : 1, ButtonModifiers {});
 }
 
 void PresetManager::stressAllParams(int numParamChangedForEachParameter)
@@ -880,7 +888,7 @@ void PresetManager::incAllParamsFine()
         for(auto vg : { VoiceGroup::Global, VoiceGroup::I, VoiceGroup::II })
           for(auto &group : m_editBuffer->getParameterGroups(vg))
             for(auto &param : group->getParameters())
-              param->stepCPFromHwui(trans, 1, ButtonModifiers{ ButtonModifier::FINE });
+              param->stepCPFromHwui(trans, 1, ButtonModifiers { ButtonModifier::FINE });
       },
       0);
 }

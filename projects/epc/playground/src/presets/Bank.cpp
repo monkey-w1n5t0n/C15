@@ -23,22 +23,22 @@ inline EditBuffer *getEditBuffer()
 
 Bank::Bank(UpdateDocumentContributor *parent)
     : super(parent)
-    , SyncedItem(parent->getRoot()->getSyncMaster(), "bank")
+    , SyncedItem(parent->getRoot()->getSyncMaster())
     , m_attachedToBankWithUuid(Uuid::none())
     , m_name("New Bank")
     , m_presets(*this, std::bind(&Bank::clonePreset, this, std::placeholders::_1))
 {
+  setTopic("/bank/" + m_uuid.raw());
 }
 
-Bank::Bank(UpdateDocumentContributor *parent, const Bank &other, bool ignoreUuids)
+Bank::Bank(UpdateDocumentContributor *parent, const Bank &other)
     : super(parent)
-    , SyncedItem(parent->getRoot()->getSyncMaster(), "bank", ignoreUuids ? Uuid() : other.getUuid())
+    , SyncedItem(parent->getRoot()->getSyncMaster())
     , m_attachedToBankWithUuid(Uuid::none())
     , m_name("New Bank")
     , m_presets(*this, std::bind(&Bank::clonePreset, this, std::placeholders::_1))
 {
-  if(!ignoreUuids)
-    m_attachedToBankWithUuid = other.m_attachedToBankWithUuid;
+  setTopic("/bank/" + m_uuid.raw());
 
   {
     auto scope = UNDO::Scope::startTrashTransaction();
@@ -101,7 +101,7 @@ SaveResult Bank::savePresets(Glib::RefPtr<Gio::File> bankFolder)
 
 Preset *Bank::clonePreset(const Preset *p)
 {
-  return new Preset(this, *p, true);
+  return new Preset(this, *p);
 }
 
 void Bank::load(UNDO::Transaction *transaction, Glib::RefPtr<Gio::File> bankFolder, int numBank, int numBanks)
@@ -129,7 +129,7 @@ void Bank::deleteOldPresetFiles(Glib::RefPtr<Gio::File> bankFolder)
 
         if(FileSystem::isNameAUUID(withoutExtension))
         {
-          if(!findPreset(Uuid{ withoutExtension }))
+          if(!findPreset(Uuid { withoutExtension }))
           {
             if(auto presetFile = bankFolder->get_child(fileName))
               presetFile->remove();
@@ -339,10 +339,10 @@ void Bank::setUuid(UNDO::Transaction *transaction, const Uuid &uuid)
 #endif
 
   auto s = UNDO::createSwapData(uuid);
+
   transaction->addSimpleCommand([this, s](auto) {
-    auto current = getUuid();
-    s->swapWith(current);
-    SyncedItem::setUuid(current);
+    s->swapWith(m_uuid);
+    SyncedItem::setTopic("/bank/" + m_uuid.raw());
   });
 
   updateLastModifiedTimestamp(transaction);
@@ -514,17 +514,14 @@ bool Bank::empty() const
   return m_presets.empty();
 }
 
-void Bank::copyFrom(UNDO::Transaction *transaction, const Bank *other, bool ignoreUuids)
+void Bank::copyFrom(UNDO::Transaction *transaction, const Bank *other)
 {
-  if(!ignoreUuids)
-    setUuid(transaction, other->getUuid());
-
   setName(transaction, other->getName(false));
   setX(transaction, other->getX());
   setY(transaction, other->getY());
 
   AttributesOwner::copyFrom(transaction, other);
-  other->forEachPreset([&](auto p) { m_presets.append(transaction, std::make_unique<Preset>(this, *p, ignoreUuids)); });
+  other->forEachPreset([&](auto p) { m_presets.append(transaction, std::make_unique<Preset>(this, *p)); });
 
   updateLastModifiedTimestamp(transaction);
 }
@@ -627,9 +624,18 @@ time_t Bank::getLastChangedTimestamp() const
   return m_lastChangedTimestamp;
 }
 
+const Uuid &Bank::getUuid() const
+{
+  return m_uuid;
+}
+
 nlohmann::json Bank::serialize() const
 {
-  return { { "name", m_name },
+  if(getPresetManager()->findBank(m_uuid) != this)
+    return nullptr;
+
+  return { { "uuid", m_uuid },
+           { "name", m_name },
            { "x", getX() },
            { "y", getY() },
            { "selected-preset", getSelectedPresetUuid() },

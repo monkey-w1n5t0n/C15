@@ -1,6 +1,5 @@
 #pragma once
 
-#include <tools/Uuid.h>
 #include <nltools/nlohmann/json.hpp>
 #include <memory>
 #include <optional>
@@ -10,13 +9,13 @@ class SyncMaster;
 class SyncedItem
 {
  public:
-  SyncedItem(SyncMaster &master, const char *table);
-  SyncedItem(SyncMaster &master, const char *table, const Uuid &uuid);
+  using Topic = std::string;
+  SyncedItem(SyncMaster &master);
+  SyncedItem(SyncMaster &master, const Topic &topic);
   virtual ~SyncedItem();
 
-  void setUuid(const Uuid &uuid);
-  const Uuid &getUuid() const;
-  const char *getTable() const;
+  void setTopic(const Topic &topic);
+  const Topic &getTopic() const;
 
   const nlohmann::json &getState() const;
   bool updateState();
@@ -29,8 +28,7 @@ class SyncedItem
 
  private:
   SyncMaster &m_master;
-  const char *m_table;
-  Uuid m_uuid;
+  Topic m_topic;
   nlohmann::json m_state;
   bool m_dirty = false;
 };

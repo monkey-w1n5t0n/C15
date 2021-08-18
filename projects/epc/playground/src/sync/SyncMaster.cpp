@@ -12,7 +12,7 @@ namespace nlohmann
   {
     static void to_json(json &j, const SyncedItem *i)
     {
-      j = { { "table", i->getTable() }, { "uuid", i->getUuid() }, { "state", i->getState() } };
+      j = { { "topic", i->getTopic() }, { "state", i->getState() } };
     }
   };
 }
@@ -53,7 +53,7 @@ void SyncMaster::remove(SyncedItem *i)
   m_items.erase(std::find(m_items.begin(), m_items.end(), i));
   i->resetDirty();
   nlohmann::json r;
-  r.push_back({ { "table", i->getTable() }, { "uuid", i->getUuid() }, { "state", {} } });
+  r.push_back({ { "topic", i->getTopic() }, { "state", nullptr } });
   m_api->sendAll(r);
 }
 
