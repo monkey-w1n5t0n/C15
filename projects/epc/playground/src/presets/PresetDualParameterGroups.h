@@ -37,7 +37,7 @@ class PresetDualParameterGroups : public AttributesOwner
   void forEachParameter(const std::function<void(const PresetParameter*)>& cb) const;
   void forEachParameter(const std::function<void(PresetParameter*)>& cb);
   [[nodiscard]] PresetParameterGroup* findParameterGroup(const GroupId& id) const;
-  [[nodiscard]] PresetParameter* findParameterByID(ParameterId id, bool throwIfMissing) const;
+  [[nodiscard]] PresetParameter* findParameterByID(const ParameterId& id, bool throwIfMissing) const;
 
   template <VoiceGroup VG> void forEachParameter(const std::function<void(PresetParameter*)>& cb)
   {

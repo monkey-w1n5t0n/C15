@@ -8,6 +8,7 @@
 #include <presets/PresetParameterGroup.h>
 #include <xml/Attribute.h>
 #include <xml/Writer.h>
+#include <sync/SyncMasterMockRoot.h>
 
 PresetDualParameterGroups::PresetDualParameterGroups(UpdateDocumentContributor *parent)
     : AttributesOwner(parent)
@@ -97,7 +98,8 @@ void PresetDualParameterGroups::writeGroups(Writer &writer, const Preset *other,
 
   static std::vector<std::string> parameterGroupsThatAreTreatedAsGlobalForLayerSounds = { "Unison", "Mono" };
 
-  auto isParameterGroupPresentInVGII = [&](GroupId id) {
+  auto isParameterGroupPresentInVGII = [&](const GroupId &id)
+  {
     auto &v = parameterGroupsThatAreTreatedAsGlobalForLayerSounds;
     auto it = std::find(v.begin(), v.end(), id.getName());
     return it != v.end();
@@ -149,7 +151,7 @@ void PresetDualParameterGroups::init(const Preset *preset)
 
 void PresetDualParameterGroups::initEmpty()
 {
-  static ParameterGroupSet sDataScheme(nullptr);
+  static ParameterGroupSet sDataScheme(&SyncMasterMockRoot::get());
 
   for(auto vg : { VoiceGroup::Global, VoiceGroup::I, VoiceGroup::II })
     for(auto &group : sDataScheme.getParameterGroups(vg))
@@ -171,7 +173,7 @@ void PresetDualParameterGroups::setType(UNDO::Transaction *transaction, SoundTyp
   transaction->addUndoSwap(this, m_type, type);
 }
 
-PresetParameter *PresetDualParameterGroups::findParameterByID(ParameterId id, bool throwIfMissing) const
+PresetParameter *PresetDualParameterGroups::findParameterByID(const ParameterId& id, bool throwIfMissing) const
 {
   for(auto &g : m_parameterGroups[static_cast<size_t>(id.getVoiceGroup())])
     if(auto p = g.second->findParameterByID(id))
