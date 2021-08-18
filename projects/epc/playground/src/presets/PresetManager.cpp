@@ -27,12 +27,15 @@
 #include <presets/PresetPartSelection.h>
 #include <parameter_declarations.h>
 #include <presets/PresetParameter.h>
+#include <http/UpdateDocumentMaster.h>
 #include <set>
+#include <sync/JsonAdlSerializers.h>
 
 constexpr static auto s_saveInterval = std::chrono::seconds(5);
 
 PresetManager::PresetManager(UpdateDocumentContributor *parent, bool readOnly)
     : ContentSection(parent)
+    , SyncedItem(parent->getRoot()->getSyncMaster(), "/preset-manager")
     , m_banks(*this, nullptr)
     , m_editBuffer(std::make_unique<EditBuffer>(this))
     , m_initSound(std::make_unique<Preset>(this))
@@ -103,6 +106,7 @@ UpdateDocumentContributor::tUpdateID PresetManager::onChange(uint64_t flags)
   auto ret = UpdateDocumentContributor::onChange(flags);
   m_sigNumBanksChanged.send(getNumBanks());
   m_sigBankSelection.send(getSelectedBankUuid());
+  setDirty();
   return ret;
 }
 
@@ -708,7 +712,14 @@ std::pair<double, double> PresetManager::calcDefaultBankPositionFor(const Bank *
 
 size_t PresetManager::getBankPosition(const Uuid &uuid) const
 {
-  return m_banks.getIndexOf(uuid);
+  try
+  {
+    return m_banks.getIndexOf(uuid);
+  }
+  catch(...)
+  {
+    return 0;
+  }
 }
 
 void PresetManager::sanitizeBankClusterRelations(UNDO::Transaction *transaction)
@@ -898,6 +909,14 @@ Preset *PresetManager::getSelectedPreset()
     return bank->getSelectedPreset();
   }
   return nullptr;
+}
+
+nlohmann::json PresetManager::serialize() const
+{
+  return { { "file-version", VersionAttribute::getCurrentFileVersion() },
+           { "banks", m_banks },
+           { "selected-bank", getSelectedBankUuid().raw() },
+           { "selected-midi-bank", getMidiSelectedBank().raw() } };
 }
 
 void PresetManager::undoableLoadSelectedPresetAccordingToLoadType(UNDO::Transaction *transaction) const
