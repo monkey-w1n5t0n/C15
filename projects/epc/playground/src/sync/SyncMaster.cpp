@@ -1,6 +1,8 @@
 #include "SyncMaster.h"
 #include "SyncedItem.h"
 #include <sync/JsonAdlSerializers.h>
+#include <nltools/messaging/MockAPI.h>
+#include <nltools/messaging/WebSocketJsonAPI.h>
 
 using namespace std::chrono_literals;
 using namespace nltools::msg;
@@ -16,16 +18,28 @@ namespace nlohmann
   };
 }
 
-SyncMaster::SyncMaster()
-    : m_api(std::make_unique<WebSocketJsonAPI>(SYNCJS_WEBSOCKET_PORT,
-                                               [this](auto client, auto in) { return api(client, in); }))
+SyncMaster::SyncMaster(nltools::msg::API::Backend backend)
+    : m_api(createAPI(backend))
     , m_throttler(5ms)
 {
 }
 
 SyncMaster::~SyncMaster() = default;
 
-nlohmann::json SyncMaster::api(std::weak_ptr<WebSocketJsonAPI::ClientConnection> client, const nlohmann::json &in)
+std::unique_ptr<SyncMaster::tAPI> SyncMaster::createAPI(SyncMaster::tAPI::Backend backend)
+{
+  switch(backend)
+  {
+    case tAPI::Backend::Websocket:
+      return std::make_unique<WebSocketJsonAPI>(static_cast<int>(SYNCJS_WEBSOCKET_PORT),
+                                                [this](auto c, auto in) { return api(c, in); });
+    default:
+    case tAPI::Backend::Mock:
+      return std::make_unique<MockAPI>();
+  }
+}
+
+nlohmann::json SyncMaster::api(const std::weak_ptr<API::ClientConnection> &client, const nlohmann::json &in)
 {
   if(in.is_object())
   {
@@ -102,14 +116,16 @@ void SyncMaster::handleDirty()
     {
       auto &clients = it->second;
 
-      auto newEnd = std::remove_if(clients.begin(), clients.end(), [&](auto &client) {
-        if(auto p = client.lock())
-        {
-          m_api->send(p.get(), dirtyItem);
-          return false;
-        }
-        return true;
-      });
+      auto newEnd = std::remove_if(clients.begin(), clients.end(),
+                                   [&](auto &client)
+                                   {
+                                     if(auto p = client.lock())
+                                     {
+                                       m_api->send(p.get(), dirtyItem);
+                                       return false;
+                                     }
+                                     return true;
+                                   });
 
       clients.erase(newEnd, clients.end());
     }

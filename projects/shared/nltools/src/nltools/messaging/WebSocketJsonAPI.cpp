@@ -1,23 +1,25 @@
 #include <nltools/messaging/WebSocketJsonAPI.h>
 #include <nltools/logging/Log.h>
 
+#include <utility>
+
 namespace nltools
 {
   namespace msg
   {
-    WebSocketJsonAPI::ClientConnection::ClientConnection(SoupWebsocketConnection *c)
+    WebSocketJsonAPI::WebsocketClientConnection::WebsocketClientConnection(SoupWebsocketConnection *c)
         : connection(c)
     {
     }
 
-    WebSocketJsonAPI::ClientConnection::~ClientConnection()
+    WebSocketJsonAPI::WebsocketClientConnection::~WebsocketClientConnection()
     {
       g_object_unref(connection);
     }
 
     WebSocketJsonAPI::WebSocketJsonAPI(guint port, ReceiveCB cb)
         : m_port(port)
-        , m_cb(cb)
+        , m_cb(std::move(cb))
         , m_server(soup_server_new(nullptr, nullptr), g_object_unref)
         , m_mainContextQueue(std::make_unique<threading::ContextBoundMessageQueue>(Glib::MainContext::get_default()))
         , m_messageLoop(Glib::MainLoop::create(Glib::MainContext::create()))
@@ -36,18 +38,22 @@ namespace nltools
 
     void WebSocketJsonAPI::send(ClientConnection *a, const nlohmann::json &msg)
     {
-      m_bgContextQueue->pushMessage([this, msg, a]() {
-        std::unique_lock<std::recursive_mutex> l(m_mutex);
-        m_connections.remove_if([this, msg, a](auto &c) { return (a == c.get()) && !doSend(c->connection, msg); });
-      });
+      m_bgContextQueue->pushMessage(
+          [this, msg, a]()
+          {
+            std::unique_lock<std::recursive_mutex> l(m_mutex);
+            m_connections.remove_if([this, msg, a](auto &c) { return (a == c.get()) && !doSend(c->connection, msg); });
+          });
     }
 
     void WebSocketJsonAPI::sendAll(const nlohmann::json &msg)
     {
-      m_bgContextQueue->pushMessage([this, msg]() {
-        std::unique_lock<std::recursive_mutex> l(m_mutex);
-        m_connections.remove_if([this, msg](auto &c) { return !doSend(c->connection, msg); });
-      });
+      m_bgContextQueue->pushMessage(
+          [this, msg]()
+          {
+            std::unique_lock<std::recursive_mutex> l(m_mutex);
+            m_connections.remove_if([this, msg](auto &c) { return !doSend(c->connection, msg); });
+          });
     }
 
     void WebSocketJsonAPI::sendAllUpdating(const nlohmann::json &msg)
@@ -56,11 +62,13 @@ namespace nltools
       m_pendingUpdateMsg = msg;
 
       if(!m_bgContextQueue->isPending())
-        m_bgContextQueue->pushMessage([this, msg]() {
-          std::unique_lock<std::recursive_mutex> l(m_mutex);
-          m_connections.remove_if([this, msg](auto &c) { return !doSend(c->connection, m_pendingUpdateMsg); });
-          m_pendingUpdateMsg.clear();
-        });
+        m_bgContextQueue->pushMessage(
+            [this, msg]()
+            {
+              std::unique_lock<std::recursive_mutex> l(m_mutex);
+              m_connections.remove_if([this, msg](auto &c) { return !doSend(c->connection, m_pendingUpdateMsg); });
+              m_pendingUpdateMsg.clear();
+            });
     }
 
     bool WebSocketJsonAPI::hasClients() const
@@ -98,8 +106,8 @@ namespace nltools
     {
       std::unique_lock<std::recursive_mutex> l(m_mutex);
 
-      if(std::find_if(m_connections.begin(), m_connections.end(), [&](auto &a) { return c == a->connection; })
-         == m_connections.end())
+      auto &cons = m_connections;
+      if(std::find_if(cons.begin(), cons.end(), [&](auto &a) { return c == a->connection; }) == cons.end())
         return false;
 
       auto state = soup_websocket_connection_get_state(c);
@@ -119,15 +127,17 @@ namespace nltools
       g_signal_connect(c, "closed", G_CALLBACK(&WebSocketJsonAPI::remove), pThis);
       g_object_ref(c);
       std::unique_lock<std::recursive_mutex> l(pThis->m_mutex);
-      pThis->m_connections.push_back(std::make_shared<ClientConnection>(c));
+      pThis->m_connections.push_back(std::make_shared<WebsocketClientConnection>(c));
     }
 
     void WebSocketJsonAPI::remove(SoupWebsocketConnection *c, WebSocketJsonAPI *pThis)
     {
-      pThis->m_mainContextQueue->pushMessage([pThis, c] {
-        std::unique_lock<std::recursive_mutex> l(pThis->m_mutex);
-        pThis->m_connections.remove_if([&](auto &e) { return c == e->connection; });
-      });
+      pThis->m_mainContextQueue->pushMessage(
+          [pThis, c]
+          {
+            std::unique_lock<std::recursive_mutex> l(pThis->m_mutex);
+            pThis->m_connections.remove_if([&](auto &e) { return c == e->connection; });
+          });
     }
 
     void WebSocketJsonAPI::receiveMessage(SoupWebsocketConnection *c, gint, GBytes *message, WebSocketJsonAPI *pThis)
@@ -136,19 +146,21 @@ namespace nltools
       auto ptr = static_cast<const char *>(g_bytes_get_data(message, &length));
       try
       {
-        pThis->m_mainContextQueue->pushMessage([pThis, c, j = nlohmann::json::parse(ptr, ptr + length)] {
-          try
-          {
-            std::unique_lock<std::recursive_mutex> l(pThis->m_mutex);
-            auto it = std::find_if(pThis->m_connections.begin(), pThis->m_connections.end(),
-                                   [&](auto &e) { return c == e->connection; });
-            pThis->doSend(c, pThis->m_cb(*it, j));
-          }
-          catch(...)
-          {
-            nltools::Log::warning("Could not handle incoming web-socket message");
-          }
-        });
+        pThis->m_mainContextQueue->pushMessage(
+            [pThis, c, j = nlohmann::json::parse(ptr, ptr + length)]
+            {
+              try
+              {
+                std::unique_lock<std::recursive_mutex> l(pThis->m_mutex);
+                auto it = std::find_if(pThis->m_connections.begin(), pThis->m_connections.end(),
+                                       [&](auto &e) { return c == e->connection; });
+                pThis->doSend(c, pThis->m_cb(*it, j));
+              }
+              catch(...)
+              {
+                nltools::Log::warning("Could not handle incoming web-socket message");
+              }
+            });
       }
       catch(...)
       {

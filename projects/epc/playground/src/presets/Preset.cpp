@@ -421,7 +421,7 @@ nlohmann::json Preset::serialize() const
     return nullptr;
 
   return { { "uuid", m_uuid },
-           { "bank-uuid", bank ? bank->getUuid() : Uuid::none() },
+           { "bank-uuid", bank->getUuid() },
            { "name", m_name },
            { "name-suffixed", getDisplayNameWithSuffixes(true) },
            { "type", toString(getType()) },

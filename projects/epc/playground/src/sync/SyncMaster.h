@@ -4,14 +4,15 @@
 #include <vector>
 #include <memory>
 #include <nltools/threading/Throttler.h>
-#include <nltools/messaging/WebSocketJsonAPI.h>
+#include <nltools/messaging/API.h>
 
 class SyncedItem;
 
 class SyncMaster
 {
  public:
-  SyncMaster();
+  typedef nltools::msg::API tAPI;
+  explicit SyncMaster(tAPI::Backend api);
   ~SyncMaster();
 
   void add(SyncedItem *item);
@@ -20,16 +21,18 @@ class SyncMaster
   void removeDirty(SyncedItem *item);
 
  private:
-  using ClientPtr = std::weak_ptr<nltools::msg::WebSocketJsonAPI::ClientConnection>;
-  nlohmann::json api(ClientPtr client, const nlohmann::json &in);
+  using ClientPtr = std::weak_ptr<tAPI::ClientConnection>;
+  nlohmann::json api(const ClientPtr& client, const nlohmann::json &in);
   void handleDirty();
 
-  using Topic = std::string;
+  std::unique_ptr<tAPI> createAPI(tAPI::Backend api);
 
-  std::unique_ptr<nltools::msg::WebSocketJsonAPI> m_api;
+  std::unique_ptr<tAPI> m_api;
+
   std::vector<SyncedItem *> m_items;
   std::vector<SyncedItem *> m_dirty;
   Throttler m_throttler;
 
+  using Topic = std::string;
   std::map<Topic, std::vector<ClientPtr>> m_subscribers;
 };
