@@ -16,11 +16,19 @@ namespace nltools
     class WebSocketJsonAPI : public API
     {
      public:
-      using ReceiveCB = std::function<nlohmann::json(const nlohmann::json &)>;
+      struct WebsocketClientConnection : public ClientConnection
+      {
+        WebsocketClientConnection(SoupWebsocketConnection *c);
+        ~WebsocketClientConnection();
+        SoupWebsocketConnection *connection;
+      };
+
+      using ReceiveCB = std::function<nlohmann::json(std::weak_ptr<WebsocketClientConnection>, const nlohmann::json &)>;
 
       WebSocketJsonAPI(guint port, ReceiveCB cb);
       ~WebSocketJsonAPI();
 
+      void send(ClientConnection *c, const nlohmann::json &msg) override;
       void sendAll(const nlohmann::json &msg) override;
       void sendAllUpdating(const nlohmann::json &msg) override;
       bool hasClients() const override;
@@ -30,10 +38,11 @@ namespace nltools
       using tWebSocketPtr = std::unique_ptr<SoupWebsocketConnection, tGObjectUnref>;
 
       void backgroundThread();
-      bool send(SoupWebsocketConnection *c, const nlohmann::json &msg);
+      bool doSend(SoupWebsocketConnection *c, const nlohmann::json &msg);
       static void webSocket(SoupServer *, SoupWebsocketConnection *c, const char *, SoupClientContext *,
                             WebSocketJsonAPI *pThis);
       static void receiveMessage(SoupWebsocketConnection *c, gint, GBytes *message, WebSocketJsonAPI *pThis);
+      static void remove(SoupWebsocketConnection *c, WebSocketJsonAPI *pThis);
 
       guint m_port;
       ReceiveCB m_cb;
@@ -41,9 +50,9 @@ namespace nltools
       Glib::RefPtr<Glib::MainLoop> m_messageLoop;
       std::unique_ptr<threading::ContextBoundMessageQueue> m_mainContextQueue;
       std::unique_ptr<threading::ContextBoundMessageQueue> m_bgContextQueue;
-      std::list<tWebSocketPtr> m_connections;
+      std::list<std::shared_ptr<WebsocketClientConnection>> m_connections;
       bool m_quit = false;
-      std::mutex m_mutex;
+      mutable std::recursive_mutex m_mutex;
       std::future<void> m_contextThread;
 
       nlohmann::json m_pendingUpdateMsg;

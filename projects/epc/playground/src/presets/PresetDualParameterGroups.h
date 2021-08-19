@@ -58,12 +58,11 @@ class PresetDualParameterGroups : public AttributesOwner
   void copyFrom(UNDO::Transaction* transaction, const PresetDualParameterGroups* other);
   void copyFrom(UNDO::Transaction* transaction, const EditBuffer* other);
 
-  SoundType m_type;
-
  private:
   void initEmpty();
 
   std::array<GroupsMap, static_cast<size_t>(VoiceGroup::NumGroups)> m_parameterGroups;
+  SoundType m_type;
 
   friend class PresetParameterVoiceGroupSerializer;
   friend class PresetParameterGroupsSerializer;

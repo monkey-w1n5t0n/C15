@@ -66,6 +66,9 @@ Template.parameterGroup.onCreated(function () {
 Template.parameterGroup.helpers({
     getParameters() {
         return Template.instance().presenter.get().parameters;
+    },
+    getName() {
+        return Template.instance().presenter.get().name;
     }
 });
 
