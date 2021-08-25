@@ -16,7 +16,6 @@ import com.google.gwt.user.client.ui.Widget;
 import com.nonlinearlabs.client.GMTTimeZone;
 import com.nonlinearlabs.client.NonMaps;
 import com.nonlinearlabs.client.world.maps.presets.bank.Bank;
-import com.nonlinearlabs.client.world.maps.presets.bank.preset.ColorTag;
 import com.nonlinearlabs.client.world.maps.presets.bank.preset.ColorTag.Color;
 import com.nonlinearlabs.client.world.maps.presets.bank.preset.Preset;
 
@@ -68,10 +67,10 @@ public class PresetInfoWidget {
 
 		if (preset != null) {
 			String presetName = preset.getCurrentName();
-			deviceName.setText(preset.getAttribute("DeviceName"));
-			softwareVersion.setText(preset.getAttribute("SoftwareVersion"));
-			storeTime.setText(localizeTime(preset.getAttribute("StoreTime")));
-			String commentText = preset.getAttribute("Comment");
+			deviceName.setText(preset.getDeviceName());
+			softwareVersion.setText(preset.getSoftwareVersion());
+			storeTime.setText(localizeTime(preset.getStoreTime()));
+			String commentText = preset.getComment();
 
 			if (force || haveFocus != comment) {
 				comment.setText(commentText);
@@ -95,7 +94,7 @@ public class PresetInfoWidget {
 
 			Bank bank = preset.getParent();
 			bankName.setText(bank.getOrderNumber() + " - " + bank.getTitleName());
-			colorBox.updateCurrentHighlight(ColorTag.Color.toEnum(preset.getAttribute("color")));
+			colorBox.updateCurrentHighlight(preset.getColor());
 		}
 	}
 
@@ -126,7 +125,7 @@ public class PresetInfoWidget {
 			haveFocus = null;
 
 			if (m_currentShownPreset != null) {
-				String oldInfo = m_currentShownPreset.getAttribute("Comment");
+				String oldInfo = m_currentShownPreset.getComment();
 
 				if (!oldInfo.equals(comment.getText())) {
 					NonMaps.theMaps.getServerProxy().setPresetAttribute(m_currentShownPreset, "Comment",

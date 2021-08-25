@@ -5,5 +5,3 @@ import { SyncedItemDatabase } from './synced-item-database';
 
 sync = new SyncedItemDatabase();
 proxy = new PlaygroundProxy();
-
-console.log(`Greetings from ${module.id}!`);

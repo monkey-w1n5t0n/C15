@@ -9,7 +9,6 @@ import com.google.gwt.user.client.Window.Navigator;
 import com.google.gwt.user.client.ui.FileUpload;
 import com.google.gwt.user.client.ui.RootPanel;
 import com.nonlinearlabs.client.ClipboardManager.ClipboardContent;
-import com.nonlinearlabs.client.dataModel.presetManager.PresetManagerModel;
 import com.nonlinearlabs.client.NonMaps;
 import com.nonlinearlabs.client.Renameable;
 import com.nonlinearlabs.client.world.Control;
@@ -20,8 +19,6 @@ import com.nonlinearlabs.client.world.maps.presets.PresetManager;
 import com.nonlinearlabs.client.world.overlay.ContextMenu;
 import com.nonlinearlabs.client.world.overlay.ContextMenuItem;
 import com.nonlinearlabs.client.world.overlay.OverlayLayout;
-import com.nonlinearlabs.client.world.maps.presets.bank.Bank;
-import com.google.gwt.http.client.URL;
 
 public class PresetManagerContextMenu extends ContextMenu {
 
@@ -63,10 +60,9 @@ public class PresetManagerContextMenu extends ContextMenu {
 			}
 		});
 
-
 		PresetManager pm = NonMaps.get().getNonLinearWorld().getPresetManager();
 
-		if(!pm.getBanks().isEmpty()) {
+		if (!pm.getBanks().isEmpty()) {
 			addChild(new ContextMenuItem(this, "Save all Banks as Backup File ...") {
 				@Override
 				public Control click(Position eventPoint) {
@@ -116,7 +112,7 @@ public class PresetManagerContextMenu extends ContextMenu {
 
 		});
 
-		if(!pm.getBanks().isEmpty()) {
+		if (!pm.getBanks().isEmpty()) {
 			addChild(new ContextMenuItem(this, !pm.isInMoveAllBanks() ? "Move all Banks" : "Disable Move all Banks") {
 				@Override
 				public Control click(Position eventPoint) {

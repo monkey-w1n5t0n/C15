@@ -1,18 +1,14 @@
 package com.nonlinearlabs.client.world.maps.presets.bank.preset;
 
-import java.util.HashMap;
-
 import com.google.gwt.canvas.dom.client.Context2d;
-import com.google.gwt.core.client.GWT;
 import com.google.gwt.i18n.client.NumberFormat;
-import com.google.gwt.xml.client.Node;
-import com.google.gwt.xml.client.NodeList;
 import com.nonlinearlabs.client.CustomPresetSelector;
 import com.nonlinearlabs.client.LoadToPartMode;
 import com.nonlinearlabs.client.NonMaps;
 import com.nonlinearlabs.client.Renameable;
-import com.nonlinearlabs.client.ServerProxy;
 import com.nonlinearlabs.client.StoreSelectMode;
+import com.nonlinearlabs.client.SyncedDatabase;
+import com.nonlinearlabs.client.SyncedPresenter;
 import com.nonlinearlabs.client.dataModel.editBuffer.EditBufferModel;
 import com.nonlinearlabs.client.dataModel.editBuffer.EditBufferModel.SoundType;
 import com.nonlinearlabs.client.dataModel.editBuffer.EditBufferModel.VoiceGroup;
@@ -33,16 +29,15 @@ import com.nonlinearlabs.client.world.maps.LayoutResizingHorizontal;
 import com.nonlinearlabs.client.world.maps.presets.MultiplePresetSelection;
 import com.nonlinearlabs.client.world.maps.presets.PresetManager;
 import com.nonlinearlabs.client.world.maps.presets.bank.Bank;
+import com.nonlinearlabs.client.world.maps.presets.bank.preset.ColorTag.Color;
 import com.nonlinearlabs.client.world.overlay.ContextMenu;
 import com.nonlinearlabs.client.world.overlay.DragProxy;
 import com.nonlinearlabs.client.world.overlay.Overlay;
-import com.nonlinearlabs.client.world.overlay.PresetInfoDialog;
 import com.nonlinearlabs.client.world.overlay.belt.presets.PresetContextMenu;
 import com.nonlinearlabs.client.world.overlay.belt.presets.PresetDeleter;
 import com.nonlinearlabs.client.world.overlay.html.presetSearch.PresetSearchDialog;
 
 public class Preset extends LayoutResizingHorizontal implements Renameable, IPreset {
-	private String uuid = null;
 	private String realName = "";
 	private String partIName = "";
 	private String partIIName = "";
@@ -50,7 +45,6 @@ public class Preset extends LayoutResizingHorizontal implements Renameable, IPre
 	private TypeLabel typeLabel = null;
 	private Name name = null;
 	private Number number = null;
-	private HashMap<String, String> attributes = new HashMap<String, String>();
 
 	private boolean filterActive = false;
 	private boolean isInFilterSet = false;
@@ -71,13 +65,22 @@ public class Preset extends LayoutResizingHorizontal implements Renameable, IPre
 	private static final PresetColorPack filterMatchHighlightedLoaded = new PresetColorPack(new Gray(0), RGB.blue(),
 			new Gray(255));
 
-	public Preset(Bank parent) {
+	private SyncedPresenter presenter;
+
+	public Preset(Bank parent, String uuid) {
 		super(parent);
 
 		tag = addChild(new ColorTag(this));
 		number = addChild(new Number(this, ""));
 		name = addChild(new Name(this, ""));
 		typeLabel = addChild(new TypeLabel(this, ""));
+
+		presenter = SyncedDatabase.getPresetPresenter(uuid);
+
+		SyncedDatabase.autorun(() -> {
+			number.setText(Integer.toString(presenter.getNumber("orderNumber")));
+			name.setText(presenter.getString("name"));
+		});
 
 		PresetSearch.get().searchActive.onChange(b -> {
 			boolean a = b == BooleanValues.on;
@@ -90,7 +93,6 @@ public class Preset extends LayoutResizingHorizontal implements Renameable, IPre
 
 		PresetSearch.get().results.onChange(r -> {
 			boolean a = r.contains(uuid);
-
 			if (a != isInFilterSet) {
 				isInFilterSet = a;
 				invalidate(INVALIDATION_FLAG_UI_CHANGED);
@@ -118,6 +120,7 @@ public class Preset extends LayoutResizingHorizontal implements Renameable, IPre
 			}
 			return true;
 		});
+
 	}
 
 	@Override
@@ -173,26 +176,6 @@ public class Preset extends LayoutResizingHorizontal implements Renameable, IPre
 
 	public boolean isInStoreSelectMode() {
 		return getParent().getParent().isInStoreSelectMode();
-	}
-
-	public void update(int i, Node preset) {
-		this.uuid = preset.getAttributes().getNamedItem("uuid").getNodeValue();
-		this.realName = preset.getAttributes().getNamedItem("name").getNodeValue();
-		String suffixedName = preset.getAttributes().getNamedItem("name-suffixed").getNodeValue();
-		this.number.setText(NumberFormat.getFormat("#000").format(i));
-		this.name.setText(suffixedName);
-
-		String typeStr = preset.getAttributes().getNamedItem("type").getNodeValue();
-
-		this.partIName = preset.getAttributes().getNamedItem("part-I-name").getNodeValue();
-		this.partIIName = preset.getAttributes().getNamedItem("part-II-name").getNodeValue();
-		this.type = SoundType.valueOf(typeStr);
-		this.typeLabel.updateType(this.type);
-
-		updateAttributes(preset);
-
-		if (isSelected() && getParent().isSelected() && PresetInfoDialog.isShown())
-			PresetInfoDialog.update(this);
 	}
 
 	public String getDisplayNameWithSuffix() {
@@ -322,7 +305,7 @@ public class Preset extends LayoutResizingHorizontal implements Renameable, IPre
 			if (PresetDeleter.instance.isPresetInSelection(this))
 				return true;
 
-		return uuid.equals(getParent().getPresetList().getSelectedPreset());
+		return presenter.getBool("selected");
 	}
 
 	public boolean isContextMenuActiveOnMe() {
@@ -343,7 +326,7 @@ public class Preset extends LayoutResizingHorizontal implements Renameable, IPre
 		if (sel instanceof StoreSelectMode)
 			return this == sel.getOriginalPreset();
 
-		return uuid.equals(getNonMaps().getNonLinearWorld().getParameterEditor().getLoadedPresetUUID());
+		return presenter.getBool("loaded");
 	}
 
 	public boolean hasCustomPresetSelection() {
@@ -526,7 +509,7 @@ public class Preset extends LayoutResizingHorizontal implements Renameable, IPre
 
 	@Override
 	public String getUUID() {
-		return uuid;
+		return presenter.getString("uuid");
 	}
 
 	public SoundType getType() {
@@ -554,35 +537,6 @@ public class Preset extends LayoutResizingHorizontal implements Renameable, IPre
 		}
 	}
 
-	private void updateAttributes(Node node) {
-		if (ServerProxy.didChange(node)) {
-			attributes.clear();
-			NodeList children = node.getChildNodes();
-
-			for (int i = 0; i < children.getLength(); i++) {
-				Node n = children.item(i);
-				String nodesName = n.getNodeName();
-
-				if (nodesName.equals("attribute")) {
-					updateAttribute(n);
-				}
-			}
-		}
-	}
-
-	private void updateAttribute(Node n) {
-		String key = n.getAttributes().getNamedItem("key").getNodeValue();
-		String value = ServerProxy.getText(n);
-		attributes.put(key, value);
-	}
-
-	public String getAttribute(String key) {
-		String ret = attributes.get(key);
-		if (ret != null)
-			return ret;
-		return "";
-	}
-
 	@Override
 	public String getTitleName() {
 		return getCurrentName();
@@ -602,6 +556,26 @@ public class Preset extends LayoutResizingHorizontal implements Renameable, IPre
 
 	public boolean isInCurrentFilterSet() {
 		return filterActive && isInFilterSet;
+	}
+
+	public String getComment() {
+		return presenter.getString("comment");
+	}
+
+	public Color getColor() {
+		return Color.toEnum(presenter.getString("color"));
+	}
+
+	public String getDeviceName() {
+		return presenter.getString("deviceName");
+	}
+
+	public String getSoftwareVersion() {
+		return presenter.getString("softwareVersion");
+	}
+
+	public String getStoreTime() {
+		return presenter.getString("storeTime");
 	}
 
 }

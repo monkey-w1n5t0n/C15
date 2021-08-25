@@ -1,11 +1,12 @@
 import { ReactiveVar } from 'meteor/reactive-var';
+import { Template } from 'meteor/templating';
 import { Tracker } from 'meteor/tracker';
 import { PlaygroundProxy } from './playground-proxy';
 import { BankPresenter, PresetManagerPresenter, PresetPresenter } from './presenters';
 import './preset-manager.html';
 
 declare var proxy: PlaygroundProxy;
-declare var Template;
+
 
 Template.presetManager.onCreated(function () {
     const instance = this;
@@ -18,7 +19,7 @@ Template.presetManager.onCreated(function () {
 
 Template.presetManager.helpers({
     getBanks() {
-        return Template.instance().presenter.get().banks.map(bank => BankPresenter.create(bank))
+        return Template.instanceData().presenter.get().banks.map(bank => BankPresenter.create(bank))
     }
 });
 

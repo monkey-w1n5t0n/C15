@@ -234,6 +234,7 @@ void Settings::sanitize()
 void Settings::addSetting(const Glib::ustring &key, Setting *s)
 {
   m_settings[key] = tSettingPtr(s);
+  s->setName(key);
 }
 
 const Settings::tMap &Settings::getSettings() const
@@ -255,17 +256,15 @@ void Settings::writeDocument(Writer &writer, tUpdateID knownRevision) const
 {
   bool changed = knownRevision < getUpdateIDOfLastChange();
 
-  writer.writeTag("settings", Attribute("changed", changed),
-                  [&]()
-                  {
-                    if(changed)
-                    {
-                      for(auto &setting : m_settings)
-                      {
-                        writer.writeTag(setting.first, [&]() { setting.second->writeDocument(writer, knownRevision); });
-                      }
-                    }
-                  });
+  writer.writeTag("settings", Attribute("changed", changed), [&]() {
+    if(changed)
+    {
+      for(auto &setting : m_settings)
+      {
+        writer.writeTag(setting.first, [&]() { setting.second->writeDocument(writer, knownRevision); });
+      }
+    }
+  });
 }
 
 void Settings::handleHTTPRequest(std::shared_ptr<NetworkRequest> request, const Glib::ustring &path)

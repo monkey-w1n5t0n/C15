@@ -3,11 +3,12 @@
 #include <playground.h>
 #include <http/UpdateDocumentContributor.h>
 #include <tools/Signal.h>
+#include <sync/SyncedItem.h>
 #include "SendReason.h"
 
 class Settings;
 
-class Setting : public UpdateDocumentContributor
+class Setting : public UpdateDocumentContributor, public SyncedItem
 {
  private:
   typedef UpdateDocumentContributor super;
@@ -29,9 +30,13 @@ class Setting : public UpdateDocumentContributor
 
   virtual Glib::ustring getDisplayString() const = 0;
 
+  void setName(const Glib::ustring &name);
+
  protected:
+  nlohmann::json serialize() const override;
   void notify();
 
  private:
+  tUpdateID onChange(uint64_t flags = UpdateDocumentContributor::ChangeFlags::Generic) override;
   Signal<void, const Setting *> m_signal;
 };

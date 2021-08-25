@@ -4,11 +4,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 
-import com.google.gwt.core.client.GWT;
 import com.google.gwt.xml.client.Node;
-import com.google.gwt.xml.client.NodeList;
 import com.nonlinearlabs.client.ServerProxy;
-import com.nonlinearlabs.client.Tracer;
 import com.nonlinearlabs.client.world.maps.MapsControl;
 import com.nonlinearlabs.client.world.maps.NonPosition;
 import com.nonlinearlabs.client.world.maps.presets.bank.preset.Preset;
@@ -21,27 +18,9 @@ public class Updater {
 		this.bank = bank;
 	}
 
-	public void update(Node bank, boolean force) {
-		if (force || ServerProxy.didChange(bank)) {
-			String selectedPreset = bank.getAttributes().getNamedItem("selected-preset").getNodeValue();
-			GWT.log("selected Preset:" + selectedPreset);
-			
-			updateBankName(bank);
-			updateBankPosition(bank);
-			updateOrderNumber(bank);
-			this.bank.updateAttributes(bank);
-			this.bank.getPresetList().selectPreset(selectedPreset, false);
-			updatePresets(bank, force);
-			updateAttachment(bank);
-			updateDateOfLastChange(bank);
-			handleEmptyBank();
-			updateCollapsing(bank);
-		}
-	}
-
 	private void updateCollapsing(Node bank) {
 		String state = ServerProxy.getChildText(bank, "collapsed");
-		if(state != "") {
+		if (state != "") {
 			Boolean stateB = Boolean.parseBoolean(state);
 			this.bank.setCollapsed(stateB);
 		}
@@ -70,24 +49,6 @@ public class Updater {
 		return bank.getPresetList().getChildren().isEmpty();
 	}
 
-	private void updatePresets(Node bank, boolean force) {
-		NodeList presets = bank.getChildNodes();
-		ArrayList<MapsControl> currentChildren = collectCurrentPresets();
-
-		int presetOrderNumber = 1;
-
-		for (int i = 0; i < presets.getLength(); i++) {
-			Node child = presets.item(i);
-			if (child != null && child.getNodeName().equals("preset")) {
-				Preset presetUI = updatePreset(presetOrderNumber++, presets.item(i));
-				currentChildren.remove(presetUI);
-			}
-		}
-
-		removeObsoletePresets(currentChildren);
-		sortByOrderNumber();
-	}
-
 	private void sortByOrderNumber() {
 		Collections.sort(this.bank.getPresetList().getChildren(), new Comparator<MapsControl>() {
 
@@ -107,15 +68,6 @@ public class Updater {
 
 	private void updateBankName(Node bank) {
 		this.bank.header.setBankName(bank.getAttributes().getNamedItem("name").getNodeValue());
-	}
-
-	private void updateOrderNumber(Node bank) {
-		String v = bank.getAttributes().getNamedItem("order-number").getNodeValue();
-		try {
-			int i = Integer.parseInt(v);
-			this.bank.setOrderNumber(i);
-		} catch (Exception e) {
-		}
 	}
 
 	private void updateBankPosition(Node bank) {
@@ -152,19 +104,4 @@ public class Updater {
 			this.bank.requestLayout();
 	}
 
-	private Preset updatePreset(int presetOrderNumber, Node presetNode) {
-		String uuid = presetNode.getAttributes().getNamedItem("uuid").getNodeValue();
-		Preset presetUI = bank.getPresetList().findPreset(uuid);
-
-		if (presetUI != null) {
-			presetUI.update(presetOrderNumber, presetNode);
-			return presetUI;
-		}
-
-		presetUI = new Preset(this.bank);
-		this.bank.getPresetList().addChild(presetUI);
-		presetUI.update(presetOrderNumber, presetNode);
-		this.bank.requestLayout();
-		return presetUI;
-	}
 }

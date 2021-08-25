@@ -1,11 +1,9 @@
 package com.nonlinearlabs.client.world.overlay.html.setup;
 
-import java.util.Map;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JavaScriptObject;
@@ -28,11 +26,7 @@ import com.google.gwt.user.client.ui.RadioButton;
 import com.google.gwt.user.client.ui.TextArea;
 import com.google.gwt.xhr.client.XMLHttpRequest;
 import com.nonlinearlabs.client.NonMaps;
-import com.nonlinearlabs.client.ServerProxy;
-import com.nonlinearlabs.client.Tracer;
 import com.nonlinearlabs.client.dataModel.editBuffer.EditBufferModel.VoiceGroup;
-import com.nonlinearlabs.client.dataModel.presetManager.Bank;
-import com.nonlinearlabs.client.dataModel.presetManager.PresetManagerModel;
 import com.nonlinearlabs.client.dataModel.editBuffer.ParameterId;
 import com.nonlinearlabs.client.dataModel.setup.SetupModel.AftertouchCCMapping;
 import com.nonlinearlabs.client.dataModel.setup.SetupModel.AftertouchCurve;
@@ -58,12 +52,12 @@ import com.nonlinearlabs.client.presenters.DeviceSettingsProvider;
 import com.nonlinearlabs.client.presenters.LocalSettings;
 import com.nonlinearlabs.client.presenters.LocalSettingsProvider;
 import com.nonlinearlabs.client.presenters.MidiSettings;
+import com.nonlinearlabs.client.presenters.MidiSettings.RoutingEntry;
 import com.nonlinearlabs.client.presenters.MidiSettingsProvider;
-import com.nonlinearlabs.client.tools.Pair;
 import com.nonlinearlabs.client.useCases.EditBufferUseCases;
 import com.nonlinearlabs.client.useCases.SystemSettings;
+import com.nonlinearlabs.client.world.maps.presets.bank.Bank;
 import com.nonlinearlabs.client.world.overlay.html.Range;
-import com.nonlinearlabs.client.presenters.MidiSettings.RoutingEntry;
 
 public class Setup extends Composite {
 	interface SetupUiBinder extends UiBinder<HTMLPanel, Setup> {
@@ -82,13 +76,14 @@ public class Setup extends Composite {
 
 	@UiField
 	ListBox velocityCurve, aftertouchCurve, benderCurve, pedal1Type, pedal2Type, pedal3Type, pedal4Type,
-			selectionAutoScroll, editParameter, scalingFactor, stripeBrightness, midiReceiveChannel, midiReceiveChannelSplit,
-			midiSendChannel, midiSendChannelSplit, pedal1Mapping, 
-			pedal2Mapping, pedal3Mapping, pedal4Mapping, ribbon1Mapping, ribbon2Mapping, benderMapping, aftertouchMapping, pcBanks;
+			selectionAutoScroll, editParameter, scalingFactor, stripeBrightness, midiReceiveChannel,
+			midiReceiveChannelSplit, midiSendChannel, midiSendChannelSplit, pedal1Mapping, pedal2Mapping, pedal3Mapping,
+			pedal4Mapping, ribbon1Mapping, ribbon2Mapping, benderMapping, aftertouchMapping, pcBanks;
 
 	@UiField
 	Label pedal1DisplayString, pedal2DisplayString, pedal3DisplayString, pedal4DisplayString,
-			editSmoothingTimeDisplayString, freeMemory, uiVersion, dateTime, uiHead, uiBranch, uiCommits, uiCommitDate, uiUsedRam, uiTotalRam;
+			editSmoothingTimeDisplayString, freeMemory, uiVersion, dateTime, uiHead, uiBranch, uiCommits, uiCommitDate,
+			uiUsedRam, uiTotalRam;
 
 	@UiField
 	InputElement pedal1Slider, pedal2Slider, pedal3Slider, pedal4Slider;
@@ -96,8 +91,8 @@ public class Setup extends Composite {
 	@UiField
 	RadioButton presetGlitchSuppressionOn, presetGlitchSuppressionOff, showContextMenusOn, showContextMenusOff,
 			presetDragDropOn, presetDragDropOff, bitmapCacheOn, bitmapCacheOff, developerOptionsOn, developerOptionsOff,
-			highlightChangedOn, highlightChangedOff, syncPartsOn, syncPartsOff, globalLocalOn, 
-			globalLocalOff, highVeloCCOn, highVeloCCOff, enable14Bit, disable14Bit, autoStartRecordOn, autoStartRecordOff;
+			highlightChangedOn, highlightChangedOff, syncPartsOn, syncPartsOff, globalLocalOn, globalLocalOff,
+			highVeloCCOn, highVeloCCOff, enable14Bit, disable14Bit, autoStartRecordOn, autoStartRecordOff;
 
 	@UiField
 	Label transitionTimeDisplayString, tuneReferenceDisplayString;
@@ -114,16 +109,17 @@ public class Setup extends Composite {
 	TextArea deviceName, passphrase;
 
 	@UiField
-	Button saveDeviceName, storeInitSound, resetInitSound, classicMidi, highResMidi, panicAE, routingsOn, routingsOff, savePassphrase, dicePassphrase, defaultPassphrase;
+	Button saveDeviceName, storeInitSound, resetInitSound, classicMidi, highResMidi, panicAE, routingsOn, routingsOff,
+			savePassphrase, dicePassphrase, defaultPassphrase;
 
 	Range editSmoothingTimeRange;
 	Range pedal1Range, pedal2Range, pedal3Range, pedal4Range;
 
 	@UiField
-	CheckBox psonNotes, psonPC, pson0, pson1, pson2, pson3, pson4, pson5, pson6, pson7, pronNotes, pronPC, pron0, pron1, pron2, pron3, pron4, pron5, pron6, pron7, 
-				ssonNotes, ssonPC, sson0, sson1, sson2, sson3, sson4, sson5, sson6, sson7, sronNotes, sronPC, sron0, sron1, sron2, sron3, sron4, sron5, sron6, sron7, 
-				lonNotes, lon0, lon1, lon2, lon3, lon4, lon5, lon6, lon7;
-
+	CheckBox psonNotes, psonPC, pson0, pson1, pson2, pson3, pson4, pson5, pson6, pson7, pronNotes, pronPC, pron0, pron1,
+			pron2, pron3, pron4, pron5, pron6, pron7, ssonNotes, ssonPC, sson0, sson1, sson2, sson3, sson4, sson5,
+			sson6, sson7, sronNotes, sronPC, sron0, sron1, sron2, sron3, sron4, sron5, sron6, sron7, lonNotes, lon0,
+			lon1, lon2, lon3, lon4, lon5, lon6, lon7;
 
 	private class RoutingsMap {
 		public RoutingsMap(CheckBox pson, CheckBox pron, CheckBox sson, CheckBox sron, CheckBox lon) {
@@ -135,10 +131,11 @@ public class Setup extends Composite {
 		}
 
 		private CheckBox primSendOn, primRecOn, splitSendOn, splitRecOn, localOn;
-		
-		//this order corresponds with the enum found in the MidiSettingsMessage here: nltools/messaging/Message.h 
+
+		// this order corresponds with the enum found in the MidiSettingsMessage here:
+		// nltools/messaging/Message.h
 		public CheckBox getCheckBoxForOptionIndex(int i) {
-			switch(i) {
+			switch (i) {
 				case 0:
 					return primSendOn;
 				case 1:
@@ -153,7 +150,7 @@ public class Setup extends Composite {
 			return null;
 		}
 
-	} 
+	}
 
 	private RoutingsMap[] m_routingMap;
 
@@ -244,8 +241,7 @@ public class Setup extends Composite {
 		fillRadioButtons(globalLocalOn, globalLocalOff, MidiSettings.OnOffOption.options);
 	}
 
-	private void onPassphraseChanged(String text)
-	{
+	private void onPassphraseChanged(String text) {
 		savePassphrase.setEnabled(false);
 		NonMaps.theMaps.getServerProxy().isPassphraseValid(text, v -> {
 			savePassphrase.setEnabled(v);
@@ -346,20 +342,32 @@ public class Setup extends Composite {
 		resetInitSound.addClickHandler(e -> settings.resetInitSound());
 		storeInitSound.addClickHandler(e -> settings.storeInitSound());
 
-		midiReceiveChannel.addChangeHandler(e -> settings.setReceiveMidiChannel(MidiReceiveChannel.values()[midiReceiveChannel.getSelectedIndex()]));
-		midiReceiveChannelSplit.addChangeHandler(e -> settings.setReceiveMidiChannelSplit(MidiReceiveChannelSplit.values()[midiReceiveChannelSplit.getSelectedIndex()]));
+		midiReceiveChannel.addChangeHandler(e -> settings
+				.setReceiveMidiChannel(MidiReceiveChannel.values()[midiReceiveChannel.getSelectedIndex()]));
+		midiReceiveChannelSplit.addChangeHandler(e -> settings.setReceiveMidiChannelSplit(
+				MidiReceiveChannelSplit.values()[midiReceiveChannelSplit.getSelectedIndex()]));
 
-		midiSendChannel.addChangeHandler(e -> settings.setSendChannel(MidiSendChannel.values()[midiSendChannel.getSelectedIndex()]));
-		midiSendChannelSplit.addChangeHandler(e -> settings.setSendChannelSplit(MidiSendChannelSplit.values()[midiSendChannelSplit.getSelectedIndex()]));
+		midiSendChannel.addChangeHandler(
+				e -> settings.setSendChannel(MidiSendChannel.values()[midiSendChannel.getSelectedIndex()]));
+		midiSendChannelSplit.addChangeHandler(e -> settings
+				.setSendChannelSplit(MidiSendChannelSplit.values()[midiSendChannelSplit.getSelectedIndex()]));
 
-		pedal1Mapping.addChangeHandler(e -> settings.setPedal1Mapping(PedalCCMapping.values()[pedal1Mapping.getSelectedIndex()]));
-		pedal2Mapping.addChangeHandler(e -> settings.setPedal2Mapping(PedalCCMapping.values()[pedal2Mapping.getSelectedIndex()]));
-		pedal3Mapping.addChangeHandler(e -> settings.setPedal3Mapping(PedalCCMapping.values()[pedal3Mapping.getSelectedIndex()]));
-		pedal4Mapping.addChangeHandler(e -> settings.setPedal4Mapping(PedalCCMapping.values()[pedal4Mapping.getSelectedIndex()]));
-		ribbon1Mapping.addChangeHandler(e -> settings.setRibbon1Mapping(RibbonCCMapping.values()[ribbon1Mapping.getSelectedIndex()]));
-		ribbon2Mapping.addChangeHandler(e -> settings.setRibbon2Mapping(RibbonCCMapping.values()[ribbon2Mapping.getSelectedIndex()]));
-		aftertouchMapping.addChangeHandler(e -> settings.setAftertouchMapping(AftertouchCCMapping.values()[aftertouchMapping.getSelectedIndex()]));
-		benderMapping.addChangeHandler(e -> settings.setPitchbendMapping(BenderCCMapping.values()[benderMapping.getSelectedIndex()]));
+		pedal1Mapping.addChangeHandler(
+				e -> settings.setPedal1Mapping(PedalCCMapping.values()[pedal1Mapping.getSelectedIndex()]));
+		pedal2Mapping.addChangeHandler(
+				e -> settings.setPedal2Mapping(PedalCCMapping.values()[pedal2Mapping.getSelectedIndex()]));
+		pedal3Mapping.addChangeHandler(
+				e -> settings.setPedal3Mapping(PedalCCMapping.values()[pedal3Mapping.getSelectedIndex()]));
+		pedal4Mapping.addChangeHandler(
+				e -> settings.setPedal4Mapping(PedalCCMapping.values()[pedal4Mapping.getSelectedIndex()]));
+		ribbon1Mapping.addChangeHandler(
+				e -> settings.setRibbon1Mapping(RibbonCCMapping.values()[ribbon1Mapping.getSelectedIndex()]));
+		ribbon2Mapping.addChangeHandler(
+				e -> settings.setRibbon2Mapping(RibbonCCMapping.values()[ribbon2Mapping.getSelectedIndex()]));
+		aftertouchMapping.addChangeHandler(
+				e -> settings.setAftertouchMapping(AftertouchCCMapping.values()[aftertouchMapping.getSelectedIndex()]));
+		benderMapping.addChangeHandler(
+				e -> settings.setPitchbendMapping(BenderCCMapping.values()[benderMapping.getSelectedIndex()]));
 		highVeloCCOn.addValueChangeHandler(e -> settings.setHighVelocityCC(BooleanValues.on));
 		highVeloCCOff.addValueChangeHandler(e -> settings.setHighVelocityCC(BooleanValues.off));
 
@@ -371,8 +379,8 @@ public class Setup extends Composite {
 		autoStartRecordOff.addValueChangeHandler(e -> settings.setAutoStartRecorder(BooleanValues.off));
 
 		enable14Bit.addValueChangeHandler(e -> settings.set14BitSupport(BooleanValues.on));
-		disable14Bit.addValueChangeHandler(e -> settings.set14BitSupport(BooleanValues.off));	
-		
+		disable14Bit.addValueChangeHandler(e -> settings.set14BitSupport(BooleanValues.off));
+
 		panicAE.addClickHandler(e -> settings.panic());
 
 		classicMidi.addClickHandler(e -> settings.resetToClassicMidi());
@@ -390,10 +398,10 @@ public class Setup extends Composite {
 				updateSpinner.removeClassName("hidden");
 				updateFile.getElement().addClassName("hidden");
 
-				loadUpdateFile(e.getNativeEvent(), new TarUploadedHandler(){
+				loadUpdateFile(e.getNativeEvent(), new TarUploadedHandler() {
 					@Override
 					public void onTarUploaded(JavaScriptObject buffer) {
-						NonMaps.theMaps.getServerProxy().uploadUpdate(buffer, new UploadDoneReceiver(){
+						NonMaps.theMaps.getServerProxy().uploadUpdate(buffer, new UploadDoneReceiver() {
 
 							@Override
 							public void onUploadFinished(XMLHttpRequest answer) {
@@ -406,20 +414,19 @@ public class Setup extends Composite {
 			}
 		});
 
-
 		int entryIndex = 0;
-		for(RoutingsMap m: m_routingMap) {
-			for(int i = 0; i < 5; i++) {
+		for (RoutingsMap m : m_routingMap) {
+			for (int i = 0; i < 5; i++) {
 				final int currentSettingIndex = i;
 				final int currentEntryIndex = entryIndex;
 				CheckBox ret = m.getCheckBoxForOptionIndex(i);
 
-				if(ret != null) {
+				if (ret != null) {
 					ret.addValueChangeHandler(e -> {
 						final int hw = currentEntryIndex;
 						final int xx = currentSettingIndex;
 						settings.setRoutingAspect(hw, xx, e.getValue());
-					});	
+					});
 				}
 			}
 			entryIndex++;
@@ -468,22 +475,17 @@ public class Setup extends Composite {
 			applyPresenter(t);
 			return true;
 		});
-
-		PresetManagerModel.get().getBanks().onChange(t -> {
-			applyBanks(t);
-			return true;
-		});
 	}
 
 	private List<com.nonlinearlabs.client.world.maps.presets.bank.Bank> getBanksSortedByNumber() {
-		List<com.nonlinearlabs.client.world.maps.presets.bank.Bank> bb = NonMaps.get().getNonLinearWorld().getPresetManager().getBanks();
-
+		List<com.nonlinearlabs.client.world.maps.presets.bank.Bank> bb = NonMaps.get().getNonLinearWorld()
+				.getPresetManager().getBanks();
 
 		Collections.sort(bb, new Comparator<com.nonlinearlabs.client.world.maps.presets.bank.Bank>() {
 			@Override
-			public int compare(com.nonlinearlabs.client.world.maps.presets.bank.Bank b2, com.nonlinearlabs.client.world.maps.presets.bank.Bank b1)
-			{
-				return  b2.getOrderNumber() - b1.getOrderNumber();
+			public int compare(com.nonlinearlabs.client.world.maps.presets.bank.Bank b2,
+					com.nonlinearlabs.client.world.maps.presets.bank.Bank b1) {
+				return b2.getOrderNumber() - b1.getOrderNumber();
 			}
 		});
 		return bb;
@@ -497,10 +499,10 @@ public class Setup extends Composite {
 		pcBanks.addItem("None", "");
 		pcBanks.setSelectedIndex(0);
 		int index = 1;
-		for(com.nonlinearlabs.client.world.maps.presets.bank.Bank b: banks) {
+		for (com.nonlinearlabs.client.world.maps.presets.bank.Bank b : banks) {
 			String name = (index) + "-" + b.getCurrentName();
 			pcBanks.addItem(name, b.getUUID());
-			if(b.isMidiBank())
+			if (b.isMidiBank())
 				pcBanks.setSelectedIndex(index);
 			index++;
 		}
@@ -589,8 +591,8 @@ public class Setup extends Composite {
 		pedal1Mapping.setSelectedIndex(t.pedalMapping1.selected);
 		pedal2Mapping.setSelectedIndex(t.pedalMapping2.selected);
 		pedal3Mapping.setSelectedIndex(t.pedalMapping3.selected);
-		pedal4Mapping.setSelectedIndex(t.pedalMapping4.selected);		
-		ribbon1Mapping.setSelectedIndex(t.ribbonMapping1.selected);	
+		pedal4Mapping.setSelectedIndex(t.pedalMapping4.selected);
+		ribbon1Mapping.setSelectedIndex(t.ribbonMapping1.selected);
 		ribbon2Mapping.setSelectedIndex(t.ribbonMapping2.selected);
 		aftertouchMapping.setSelectedIndex(t.aftertouchMapping.selected);
 		benderMapping.setSelectedIndex(t.benderMapping.selected);
@@ -600,19 +602,18 @@ public class Setup extends Composite {
 		disable14Bit.setValue(!t.enable14BitCC.value);
 		autoStartRecordOn.setValue(t.autoStartRecorder.value);
 		autoStartRecordOff.setValue(!t.autoStartRecorder.value);
-		
-		
+
 		int hwSource = 0;
-		for(RoutingsMap routing: m_routingMap) {
-			for(int aspect = 0; aspect < RoutingEntry.numAspects; aspect++) {
+		for (RoutingsMap routing : m_routingMap) {
+			for (int aspect = 0; aspect < RoutingEntry.numAspects; aspect++) {
 				final int currentSettingIndex = aspect;
 				final int currentHWSource = hwSource;
 
 				CheckBox ret = routing.getCheckBoxForOptionIndex(aspect);
 
 				boolean state = t.routingSetting.routings[currentHWSource].states[currentSettingIndex].value;
-				
-				if(ret != null) {
+
+				if (ret != null) {
 					ret.setValue(state);
 				}
 

@@ -3,7 +3,6 @@ package com.nonlinearlabs.client.world.overlay.belt.presets;
 import java.util.LinkedList;
 
 import com.google.gwt.xml.client.Node;
-import com.nonlinearlabs.client.presenters.PresetManagerPresenter;
 import com.nonlinearlabs.client.world.Control;
 import com.nonlinearlabs.client.world.overlay.OverlayLayout;
 import com.nonlinearlabs.client.world.overlay.belt.Belt;
@@ -17,7 +16,7 @@ public class BeltPresetLayout extends OverlayLayout {
 	CurrentPresetNumber currentPreset;
 	LoadModeMenu autoLoad;
 	LockSymbol lock;
-	PresetManagerPresenter presenter;
+
 	boolean showLoadModeMenu = false;
 
 	private LinkedList<PresetBeltLayouter> layouters = new LinkedList<PresetBeltLayouter>();

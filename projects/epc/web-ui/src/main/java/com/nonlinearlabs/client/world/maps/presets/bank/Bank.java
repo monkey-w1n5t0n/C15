@@ -1,14 +1,13 @@
 package com.nonlinearlabs.client.world.maps.presets.bank;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 
 import com.google.gwt.canvas.dom.client.Context2d;
-import com.google.gwt.xml.client.Node;
-import com.google.gwt.xml.client.NodeList;
+import com.google.gwt.core.client.JsArrayString;
 import com.nonlinearlabs.client.NonMaps;
 import com.nonlinearlabs.client.Renameable;
-import com.nonlinearlabs.client.ServerProxy;
+import com.nonlinearlabs.client.SyncedDatabase;
+import com.nonlinearlabs.client.SyncedPresenter;
 import com.nonlinearlabs.client.Tracer;
 import com.nonlinearlabs.client.dataModel.setup.SetupModel;
 import com.nonlinearlabs.client.dataModel.setup.SetupModel.BooleanValues;
@@ -36,13 +35,10 @@ public class Bank extends LayoutResizingVertical implements Renameable, IBank {
 	private Position dragPosition = null;
 	private DropAction currentDropAction;
 	private IPreset currentDropPreset;
-	private String uuid = "";
 	final Header header = new Header(this);
 	private boolean collapsed = false;
 	private Label emptyLabel = null;
 	private PrevNextButtons prevNext;
-	private int orderNumber = 0;
-	private HashMap<String, String> attributes = new HashMap<String, String>();
 	private String dateOfLastChange = "---";
 
 	private Bank masterLeft = null;
@@ -70,9 +66,10 @@ public class Bank extends LayoutResizingVertical implements Renameable, IBank {
 	private Tape tapes[] = new Tape[4];
 	private PresetList presetList = null;
 
+	private SyncedPresenter presenter;
+
 	public Bank(PresetManager parent, String uuid) {
 		super(parent);
-		this.uuid = uuid;
 		addChild(header);
 		addChild(presetList = new PresetList(this));
 		prevNext = addChild(new PrevNextButtons(this));
@@ -81,6 +78,21 @@ public class Bank extends LayoutResizingVertical implements Renameable, IBank {
 		tapes[Tape.Orientation.South.ordinal()] = addChild(new Tape(this, Tape.Orientation.South));
 		tapes[Tape.Orientation.East.ordinal()] = addChild(new Tape(this, Tape.Orientation.East));
 		tapes[Tape.Orientation.West.ordinal()] = addChild(new Tape(this, Tape.Orientation.West));
+
+		presenter = SyncedDatabase.getBankPresenter(uuid);
+
+		SyncedDatabase.autorun(() -> {
+			presetList.removeAll();
+
+			JsArrayString presets = presenter.getStringArray("presets");
+			for (int i = 0; i < presets.length(); i++) {
+				String presetUuid = presets.get(i);
+				presetList.addChild(new Preset(this, presetUuid));
+			}
+
+			header.setBankName(presenter.getString("name"));
+			getNonPosition().moveTo(new NonPosition(presenter.getNumber("x"), presenter.getNumber("y")));
+		});
 	}
 
 	public boolean isDockedInDirection(Orientation orientation) {
@@ -459,7 +471,7 @@ public class Bank extends LayoutResizingVertical implements Renameable, IBank {
 	}
 
 	public String getUUID() {
-		return uuid;
+		return presenter.getString("uuid");
 	}
 
 	@Override
@@ -479,7 +491,7 @@ public class Bank extends LayoutResizingVertical implements Renameable, IBank {
 		if (getParent().hasCustomPresetSelection())
 			return getParent().getCustomPresetSelection().getSelectedBank() == this;
 
-		return uuid.equals(getParent().getSelectedBank());
+		return presenter.getBool("selected");
 	}
 
 	public String getCurrentName() {
@@ -516,12 +528,8 @@ public class Bank extends LayoutResizingVertical implements Renameable, IBank {
 		}
 	}
 
-	public void setOrderNumber(int i) {
-		orderNumber = i;
-	}
-
 	public int getOrderNumber() {
-		return orderNumber;
+		return presenter.getNumber("orderNumber");
 	}
 
 	protected DropAction getDropAction(Position pos, DragProxy draggedElement) {
@@ -620,34 +628,6 @@ public class Bank extends LayoutResizingVertical implements Renameable, IBank {
 		return getPresetList().getChildren().isEmpty();
 	}
 
-	void updateAttributes(Node node) {
-		attributes.clear();
-
-		NodeList children = node.getChildNodes();
-
-		for (int i = 0; i < children.getLength(); i++) {
-			Node n = children.item(i);
-			String nodesName = n.getNodeName();
-
-			if (nodesName.equals("attribute")) {
-				updateAttribute(n);
-			}
-		}
-	}
-
-	private void updateAttribute(Node n) {
-		String key = n.getAttributes().getNamedItem("key").getNodeValue();
-		String value = ServerProxy.getText(n);
-		attributes.put(key, value);
-	}
-
-	public String getAttribute(String key) {
-		String ret = attributes.get(key);
-		if (ret != null)
-			return ret;
-		return "";
-	}
-
 	public void setDateOfLastChange(String d) {
 		dateOfLastChange = d;
 	}
@@ -657,7 +637,6 @@ public class Bank extends LayoutResizingVertical implements Renameable, IBank {
 	}
 
 	public void setAttribute(String key, String value) {
-		attributes.put(key, value);
 		NonMaps.get().getServerProxy().setBankAttribute(this, key, value);
 		requestLayout();
 	}
@@ -910,4 +889,25 @@ public class Bank extends LayoutResizingVertical implements Renameable, IBank {
 	public boolean isMidiBank() {
 		return NonMaps.get().getNonLinearWorld().getPresetManager().getMidiBank() == this;
 	}
+
+	public String getComment() {
+		return presenter.getString("comment");
+	}
+
+	public String getDateOfImportFile() {
+		return presenter.getString("dateOfImportFile");
+	}
+
+	public String getDateOfExportFile() {
+		return presenter.getString("dateOfExportFile");
+	}
+
+	public String getNameOfExportFile() {
+		return presenter.getString("nameOfExportFile");
+	}
+
+	public String getNameOfImportFile() {
+		return presenter.getString("nameOfImportFile");
+	}
+
 }

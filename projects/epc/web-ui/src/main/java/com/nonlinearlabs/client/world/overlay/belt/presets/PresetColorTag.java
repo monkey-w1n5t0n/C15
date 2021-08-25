@@ -3,8 +3,6 @@ package com.nonlinearlabs.client.world.overlay.belt.presets;
 import com.google.gwt.canvas.dom.client.Context2d;
 import com.nonlinearlabs.client.world.RGB;
 import com.nonlinearlabs.client.world.Rect;
-import com.nonlinearlabs.client.world.maps.presets.bank.preset.ColorTag;
-import com.nonlinearlabs.client.world.maps.presets.bank.preset.ColorTag.Color;
 import com.nonlinearlabs.client.world.overlay.OverlayControl;
 
 public class PresetColorTag extends OverlayControl {
@@ -19,9 +17,7 @@ public class PresetColorTag extends OverlayControl {
 	}
 
 	protected RGB calcColor() {
-		String color = getParent().getMapsPreset().getAttribute("color");
-		Color c = ColorTag.Color.toEnum(color);
-		return c.toRGB();
+		return getParent().getMapsPreset().getColor().toRGB();
 	}
 
 	@Override

@@ -6,18 +6,16 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 
-import com.google.gwt.core.client.GWT;
+import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.event.dom.client.KeyDownEvent;
 import com.google.gwt.user.client.Window;
-import com.google.gwt.xml.client.Node;
-import com.google.gwt.xml.client.NodeList;
 import com.nonlinearlabs.client.CustomPresetSelector;
 import com.nonlinearlabs.client.LoadToPartMode;
 import com.nonlinearlabs.client.LoadToPartModeNotifier;
 import com.nonlinearlabs.client.NonMaps;
-import com.nonlinearlabs.client.Renameable;
-import com.nonlinearlabs.client.ServerProxy;
 import com.nonlinearlabs.client.StoreSelectMode;
+import com.nonlinearlabs.client.SyncedDatabase;
+import com.nonlinearlabs.client.SyncedPresenter;
 import com.nonlinearlabs.client.dataModel.editBuffer.EditBufferModel;
 import com.nonlinearlabs.client.dataModel.editBuffer.EditBufferModel.SoundType;
 import com.nonlinearlabs.client.dataModel.editBuffer.EditBufferModel.VoiceGroup;
@@ -25,14 +23,12 @@ import com.nonlinearlabs.client.dataModel.presetManager.PresetSearch;
 import com.nonlinearlabs.client.dataModel.setup.SetupModel;
 import com.nonlinearlabs.client.dataModel.setup.SetupModel.BooleanValues;
 import com.nonlinearlabs.client.presenters.LocalSettingsProvider;
-import com.nonlinearlabs.client.presenters.PresetManagerPresenterProvider;
 import com.nonlinearlabs.client.useCases.EditBufferUseCases;
 import com.nonlinearlabs.client.world.Control;
 import com.nonlinearlabs.client.world.IPreset;
 import com.nonlinearlabs.client.world.NonLinearWorld;
 import com.nonlinearlabs.client.world.Position;
 import com.nonlinearlabs.client.world.Rect;
-import com.nonlinearlabs.client.world.RenameDialog;
 import com.nonlinearlabs.client.world.maps.MapsControl;
 import com.nonlinearlabs.client.world.maps.MapsLayout;
 import com.nonlinearlabs.client.world.maps.NonDimension;
@@ -40,7 +36,6 @@ import com.nonlinearlabs.client.world.maps.NonPosition;
 import com.nonlinearlabs.client.world.maps.NonRect;
 import com.nonlinearlabs.client.world.maps.presets.bank.Bank;
 import com.nonlinearlabs.client.world.maps.presets.bank.Tape;
-import com.nonlinearlabs.client.world.maps.presets.bank.Updater;
 import com.nonlinearlabs.client.world.maps.presets.bank.preset.Preset;
 import com.nonlinearlabs.client.world.overlay.BankInfoDialog;
 import com.nonlinearlabs.client.world.overlay.DragProxy;
@@ -52,6 +47,8 @@ import com.nonlinearlabs.client.world.overlay.html.presetSearch.PresetSearchDial
 import com.nonlinearlabs.client.world.pointer.PointerState;
 
 public class PresetManager extends MapsLayout {
+
+	private SyncedPresenter presenter = SyncedDatabase.getPresetManagerPresenter();
 
 	private String selectedBank;
 
@@ -103,6 +100,25 @@ public class PresetManager extends MapsLayout {
 
 	public PresetManager(NonLinearWorld parent) {
 		super(parent);
+
+		SyncedDatabase.autorun(() -> {
+			JsArrayString banks = presenter.getStringArray("banks");
+			List<Bank> existing = getBanks();
+
+			boolean differs = banks.length() != existing.size();
+
+			if (!differs) {
+				for (int i = 0; i < banks.length() && !differs; i++)
+					differs = banks.get(i) != existing.get(i).getUUID();
+			}
+
+			if (differs) {
+				removeAll();
+
+				for (int i = 0; i < banks.length(); i++)
+					addChild(new Bank(this, banks.get(i)));
+			}
+		});
 
 		PresetSearch.get().searchActive.onChange(b -> {
 			if (b == BooleanValues.on) {
@@ -265,44 +281,6 @@ public class PresetManager extends MapsLayout {
 		}
 	}
 
-	public void update(Node presetManagerNode) {
-
-		if (ServerProxy.didChange(presetManagerNode)) {
-			readPlaygroundFileVersion(presetManagerNode);
-
-			Preset oldPresetSelection = getSelectedPreset();
-			NodeList children = presetManagerNode.getChildNodes();
-
-			for (int i = 0; i < children.getLength(); i++) {
-				Node child = children.item(i);
-
-				if (child.getNodeName().equals("banks"))
-					if (ServerProxy.didChange(child))
-						updateBanks(child);
-			}
-
-			Preset newPresetSelection = getSelectedPreset();
-
-			if (oldPresetSelection != newPresetSelection) {
-				onPresetSelectionChanged(newPresetSelection);
-			}
-
-			RenameDialog.onPresetManagerUpdate(this);
-		}
-	}
-
-	private void readPlaygroundFileVersion(Node presetManagerNode) {
-		Node fileVersion = presetManagerNode.getAttributes().getNamedItem("file-version");
-		if (fileVersion != null)
-			currentFileVersion = Integer.parseInt(fileVersion.getNodeValue());
-	}
-
-	private void readSelectedMidiBank(Node presetManagerNode) {
-		Node sB = presetManagerNode.getAttributes().getNamedItem("selected-midi-bank");
-		if (sB != null)
-			midiSelectedBank = findBank(sB.getNodeValue());
-	}
-
 	public int getCurrentFileVersion() {
 		return currentFileVersion;
 	}
@@ -331,93 +309,8 @@ public class PresetManager extends MapsLayout {
 
 	}
 
-	private boolean updateBanks(Node banks) {
-		boolean banksChanged = false;
-
-		clearDockingRelations();
-
-		ArrayList<MapsControl> currentChildren = new ArrayList<MapsControl>();
-
-		for (MapsControl c : getChildren()) {
-			if (c instanceof Bank)
-				currentChildren.add((Bank) c);
-		}
-
-		readSelectedMidiBank(banks);
-		selectedBank = banks.getAttributes().getNamedItem("selected-bank").getNodeValue();
-		NodeList bankList = banks.getChildNodes();
-
-		for (int i = 0; i < bankList.getLength(); i++) {
-			Node bank = bankList.item(i);
-			if (bank.getNodeName().equals("preset-bank")) {
-				Renameable ui = updateBank(bank);
-				banksChanged = ServerProxy.didChange(bank) || banksChanged;
-				currentChildren.remove((MapsControl) ui);
-			}
-		}
-
-		removeObsoleteBanks(currentChildren);
-		installDockingRelations();
-
-		if (BankInfoDialog.isShown())
-			BankInfoDialog.update();
-
-		return banksChanged;
-	}
-
-	private void clearDockingRelations() {
-		for (MapsControl control : getChildren()) {
-			if (control instanceof Bank) {
-				Bank bank = (Bank) control;
-				bank.removeAllSlaves();
-				bank.removeMaster();
-			}
-		}
-	}
-
-	private void installDockingRelations() {
-		for (MapsControl control : getChildren()) {
-			if (control instanceof Bank) {
-				Bank bank = (Bank) control;
-				Bank masterBank = NonMaps.theMaps.getNonLinearWorld().getPresetManager().findBank(bank.getMasterUUID());
-
-				if (masterBank != null) {
-					bank.installRelationshipMasterSlave(masterBank);
-				}
-			}
-		}
-	}
-
 	public void toggleHiddenBanks() {
 		setVisible(!isIntendedVisible());
-	}
-
-	private void removeObsoleteBanks(ArrayList<MapsControl> currentChildren) {
-		boolean needsLayout = false;
-
-		for (MapsControl control : currentChildren) {
-			removeChild(control);
-			needsLayout = true;
-		}
-
-		if (needsLayout)
-			requestLayout();
-	}
-
-	private Renameable updateBank(Node bank) {
-		String uuid = bank.getAttributes().getNamedItem("uuid").getNodeValue();
-		Bank bankUI = findBank(uuid);
-
-		if (bankUI == null) {
-			bankUI = addChild(new Bank(this, uuid));
-			Updater updater = new Updater(bankUI);
-			updater.update(bank, true);
-			requestLayout();
-		} else if (ServerProxy.didChange(bank)) {
-			Updater updater = new Updater(bankUI);
-			updater.update(bank, false);
-		}
-		return bankUI;
 	}
 
 	public Bank findBank(String uuid) {
@@ -1054,7 +947,7 @@ public class PresetManager extends MapsLayout {
 	}
 
 	public boolean isChangingPresetWhileInDirectLoad() {
-		boolean directLoadActive = PresetManagerPresenterProvider.get().getPresenter().loadModeButtonState;
+		boolean directLoadActive = presenter.getBool("directLoad");
 
 		if (!directLoadActive)
 			return false;

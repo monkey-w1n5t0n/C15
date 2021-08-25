@@ -161,7 +161,7 @@ public class BankInfoDialog extends GWTDialog {
 				haveFocus = null;
 
 				if (theBank != null) {
-					String oldInfo = theBank.getAttribute("Comment");
+					String oldInfo = theBank.getComment();
 
 					if (!oldInfo.equals(comment.getText())) {
 						NonMaps.theMaps.getServerProxy().setBankAttribute(theBank, "Comment", comment.getText());
@@ -274,7 +274,7 @@ public class BankInfoDialog extends GWTDialog {
 	private void updateInfo(Bank bank) {
 		if (bank != null) {
 			String bankName = bank.getCurrentName();
-			String commentText = bank.getAttribute("Comment");
+			String commentText = bank.getComment();
 			int bankPos = bank.getOrderNumber();
 
 			if (haveFocus != comment) {
@@ -312,19 +312,19 @@ public class BankInfoDialog extends GWTDialog {
 			}
 
 			try {
-				importFileDate.setText(localizeTime(bank.getAttribute("Date of Import File")));
+				importFileDate.setText(localizeTime(bank.getDateOfImportFile()));
 			} catch (Exception e) {
 				importFileDate.setText("---");
 			}
 
 			try {
-				exportFileDate.setText(localizeTime(bank.getAttribute("Date of Export File")));
+				exportFileDate.setText(localizeTime(bank.getDateOfExportFile()));
 			} catch (Exception e) {
 				exportFileDate.setText("---");
 			}
 
 			try {
-				exportFileName.setText(localizeTime(bank.getAttribute("Name of Export File")));
+				exportFileName.setText(localizeTime(bank.getNameOfExportFile()));
 			} catch (Exception e) {
 				exportFileName.setText("---");
 			}
@@ -335,7 +335,7 @@ public class BankInfoDialog extends GWTDialog {
 				stateLabel.setText("---");
 			}
 
-			importFileName.setText(bank.getAttribute("Name of Import File"));
+			importFileName.setText(bank.getNameOfImportFile());
 
 			centerIfOutOfView();
 		}

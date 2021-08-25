@@ -1,10 +1,8 @@
 import { ReactiveVar } from 'meteor/reactive-var';
+import { Template } from 'meteor/templating';
 import { Tracker } from 'meteor/tracker';
 import { EditBufferPresenter, ParameterGroupPresenter, ParameterPresenter } from './presenters';
 import './preset-manager.html';
-
-
-declare var Template;
 
 Template.editBuffer.onCreated(function () {
     const instance = this;
@@ -17,7 +15,7 @@ Template.editBuffer.onCreated(function () {
 
 Template.editBuffer.helpers({
     getParameterGroups() {
-        return Template.instance().presenter.get().groups.map((p: string) => ParameterGroupPresenter.create(p));
+        return Template.instanceData().presenter.get().groups.map((p: string) => ParameterGroupPresenter.create(p));
     }
 });
 

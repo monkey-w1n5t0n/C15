@@ -2,9 +2,12 @@
 #include "Settings.h"
 #include <xml/Writer.h>
 #include <xml/Attribute.h>
+#include <http/UpdateDocumentMaster.h>
+#include <sync/JsonAdlSerializers.h>
 
 Setting::Setting(UpdateDocumentContributor &parent)
     : super(&parent)
+    , SyncedItem(parent.getRoot()->getSyncMaster())
 {
 }
 
@@ -17,6 +20,16 @@ void Setting::init()
 bool Setting::persistent() const
 {
   return true;
+}
+
+void Setting::setName(const Glib::ustring &name)
+{
+  SyncedItem::setTopic("/settings/" + name);
+}
+
+nlohmann::json Setting::serialize() const
+{
+  return { { "value", save() } };
 }
 
 sigc::connection Setting::onChange(sigc::slot<void, const Setting *> slot)
@@ -33,6 +46,12 @@ void Setting::notify()
     syncExternals(SendReason::SettingsLoaded);
   else
     syncExternals(SendReason::SettingChanged);
+}
+
+UpdateDocumentContributor::tUpdateID Setting::onChange(uint64_t flags)
+{
+  SyncedItem::setDirty();
+  return super::onChange(flags);
 }
 
 void Setting::writeDocument(Writer &writer, tUpdateID knownRevision) const
