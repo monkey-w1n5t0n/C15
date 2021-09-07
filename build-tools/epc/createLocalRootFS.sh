@@ -3,7 +3,8 @@
 set -e
 
 mkdir -p /workdir
-mount -o loop /bindir/fs.ext4 /workdir
+mkdir -p /bindir/fs
+ln -s  /bindir/fs /workdir
 
 rm -rf /workdir/squashfs-root /workdir/overlay-scratch /workdir/overlay-workdir /workdir/overlay-fs
 
