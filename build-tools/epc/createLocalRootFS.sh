@@ -3,7 +3,9 @@
 set -e
 set -x
 
-INTERNAL="/tmp"
+mount -t tmpfs tmpfs /mnt
+
+INTERNAL="/mnt"
 
 mkdir -p /bindir/fs
 ln -s /bindir/fs /workdir
