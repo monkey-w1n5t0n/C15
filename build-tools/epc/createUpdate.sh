@@ -62,10 +62,11 @@ deploy_update() {
 setup_build_overlay() {
     sudo fuse-overlayfs -o lowerdir=/home/bob-the-builder/workdir/squashfs-root -o upperdir=/home/bob-the-builder/workdir/overlay-scratch -o workdir=/home/bob-the-builder/workdir/overlay-workdir /home/bob-the-builder/workdir/overlay-fs || error "fuse-overlay failed."
     mkdir -p /home/bob-the-builder/workdir/epc-nl-build
-    rm -rf /home/bob-the-builder/workdir/overlay-fs/sources
-    rm -rf /home/bob-the-builder/workdir/overlay-fs/build
-    ln -s /sources /home/bob-the-builder/workdir/overlay-fs/sources || error "Mounting the sources failed."
-    ln -s /home/bob-the-builder/workdir/epc-nl-build /home/bob-the-builder/workdir/overlay-fs/build || error "Mounting the build folder failed."
+    mkdir -p /home/bob-the-builder/workdir/overlay-fs/sources
+    mkdir -p /home/bob-the-builder/workdir/overlay-fs/build
+    mkdir -p /home/bob-the-builder/workdir/epc-nl-build
+    sudo mount --bind /sources /home/bob-the-builder/workdir/overlay-fs/sources || error "Mounting the sources failed."
+    sudo mount --bind /home/bob-the-builder/workdir/epc-nl-build /home/bob-the-builder/workdir/overlay-fs/build || error "Mounting the build folder failed."
 }
 
 download_package() {
