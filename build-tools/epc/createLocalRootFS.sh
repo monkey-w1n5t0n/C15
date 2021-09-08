@@ -3,14 +3,16 @@
 set -e
 set -x
 
+INTERNAL="/tmp"
+
 mkdir -p /bindir/fs
 ln -s /bindir/fs /workdir
 
 rm -rf /workdir/squashfs-root /workdir/overlay-scratch /workdir/overlay-workdir /workdir/overlay-fs
 
-mkdir -p /internal/AP-Linux-mnt /workdir/overlay-scratch /workdir/overlay-workdir /workdir/overlay-fs
-fuseiso /download-cache/epc/AP-Linux-V.4.0.iso /internal/AP-Linux-mnt
-unsquashfs -no-xattrs /internal/AP-Linux-mnt/arch/x86_64/airootfs.sfs
+mkdir -p $INTERNAL/AP-Linux-mnt /workdir/overlay-scratch /workdir/overlay-workdir /workdir/overlay-fs
+fuseiso /download-cache/epc/AP-Linux-V.4.0.iso $INTERNAL/AP-Linux-mnt
+unsquashfs -no-xattrs $INTERNAL/AP-Linux-mnt/arch/x86_64/airootfs.sfs
 
 mv /squashfs-root /workdir
 fuse-overlayfs -o lowerdir=/workdir/squashfs-root -o upperdir=/workdir/overlay-scratch -o workdir=/workdir/overlay-workdir /workdir/overlay-fs

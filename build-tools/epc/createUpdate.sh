@@ -2,6 +2,7 @@
 
 UPDATE_PACKAGE_SERVERS="https://nonlinearlabs.s3.eu-central-1.amazonaws.com/ https://ind.mirror.pkgbuild.com/community/os/x86_64/ https://sgp.mirror.pkgbuild.com/extra/os/x86_64/"
 PACKAGES_TO_INSTALL="fuse-common-3.9.0-1-x86_64.pkg.tar.xz fuse3-3.9.0-1-x86_64.pkg.tar.xz sshfs-3.7.0-1-x86_64.pkg.tar.zst mc-4.8.24-2-x86_64.pkg.tar.zst flac-1.3.3-1-x86_64.pkg.tar.xz"
+INTERNAL="/tmp"
 
 error() {
     echo "Create ePC update failed: $1"
@@ -10,7 +11,7 @@ error() {
 
 copy_running_os() {
     echo "Copying running os..."
-    if tar -C /internal/os --exclude=./build/CMakeFiles -czf /update-scratch/update/NonLinuxOverlay.tar.gz .; then
+    if tar -C $INTERNAL/os --exclude=./build/CMakeFiles -czf /update-scratch/update/NonLinuxOverlay.tar.gz .; then
         echo "Copying running os done."
         return 0
     fi
@@ -122,17 +123,17 @@ build_update() {
 }
 
 setup_install_overlay() {
-    mkdir -p /internal
-    cp -ra /workdir/overlay-fs /internal/built || error "Copying the build failed."
-    mkdir -p /internal/os /internal/ow /internal/epc-update-partition
-    fuse-overlayfs -o lowerdir=/internal/built -o upperdir=/internal/os -o workdir=/internal/ow /internal/epc-update-partition
+    mkdir -p $INTERNAL
+    cp -ra /workdir/overlay-fs $INTERNAL/built || error "Copying the build failed."
+    mkdir -p $INTERNAL/os $INTERNAL/ow $INTERNAL/epc-update-partition
+    fuse-overlayfs -o lowerdir=$INTERNAL/built -o upperdir=$INTERNAL/os -o workdir=$INTERNAL/ow $INTERNAL/epc-update-partition
     return $?
 }
 
 install_update() {
-	cp /workdir/update-packages/* /internal/epc-update-partition/update-packages
-	/internal/epc-update-partition/bin/arch-chroot /internal/epc-update-partition /bin/bash -c "cd /build && make install"
-	/internal/epc-update-partition/bin/arch-chroot /internal/epc-update-partition /bin/bash -c "\
+	cp /workdir/update-packages/* $INTERNAL/epc-update-partition/update-packages
+	$INTERNAL/epc-update-partition/bin/arch-chroot $INTERNAL/epc-update-partition /bin/bash -c "cd /build && make install"
+	$INTERNAL/epc-update-partition/bin/arch-chroot $INTERNAL/epc-update-partition /bin/bash -c "\
 		cd /update-packages
 		rm /var/lib/pacman/db.lck
 		for package in $PACKAGES_TO_INSTALL; do
@@ -146,7 +147,7 @@ install_update() {
 }
 
 update_fstab() {
-    /internal/epc-update-partition/bin/arch-chroot /internal/epc-update-partition /bin/bash -c "\
+    $INTERNAL/epc-update-partition/bin/arch-chroot $INTERNAL/epc-update-partition /bin/bash -c "\
         echo 'root@192.168.10.11:/mnt/usb-stick  /mnt/usb-stick  fuse.sshfs  sshfs_sync,direct_io,cache=no,reconnect,defaults,_netdev,ServerAliveInterval=2,ServerAliveCountMax=3,StrictHostKeyChecking=off  0  0' >> /etc/fstab"
     return $?
 }
