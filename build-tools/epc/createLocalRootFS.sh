@@ -1,25 +1,29 @@
 #!/bin/sh
 
 set -e
+set -x
 
-mkdir -p /workdir
 mkdir -p /bindir/fs
-ln -s  /bindir/fs /workdir
+ln -s  /bindir/fs ~/workdir
 
-rm -rf /workdir/squashfs-root /workdir/overlay-scratch /workdir/overlay-workdir /workdir/overlay-fs
+sudo chmod -R 777 ~/workdir/squashfs-root || true
+sudo rm -rf ~/workdir/squashfs-root ~/workdir/overlay-scratch ~/workdir/overlay-workdir ~/workdir/overlay-fs
 
-mkdir -p /internal/AP-Linux-mnt /workdir/overlay-scratch /workdir/overlay-workdir /workdir/overlay-fs
-mount -o loop /bindir/AP-Linux-V.4.0.iso /internal/AP-Linux-mnt
-unsquashfs -no-xattrs /internal/AP-Linux-mnt/arch/x86_64/airootfs.sfs
+mkdir -p ~/internal/AP-Linux-mnt ~/workdir/overlay-scratch ~/workdir/overlay-workdir ~/workdir/overlay-fs
+fuseiso /download-cache/epc/AP-Linux-V.4.0.iso ~/internal/AP-Linux-mnt
+unsquashfs -no-xattrs ~/internal/AP-Linux-mnt/arch/x86_64/airootfs.sfs
 
-mv /squashfs-root /workdir
-fuse-overlayfs -o lowerdir=/workdir/squashfs-root -o upperdir=/workdir/overlay-scratch -o workdir=/workdir/overlay-workdir /workdir/overlay-fs
-mkdir /workdir/overlay-fs/Audiophile2NonLinux
-chmod 777 /workdir/overlay-fs/Audiophile2NonLinux
-cp -a /bindir/NonLinux.pkg.tar.gz /sources/hook /sources/install /sources/sda.sfdisk /workdir/overlay-fs/Audiophile2NonLinux
-cp -a /sources/runme.sh /workdir/overlay-fs/etc/profile.d/
+cp -r ~/squashfs-root ~/workdir/
 
-/workdir/overlay-fs/bin/arch-chroot /workdir/overlay-fs /bin/bash -c "\
+sudo /bin/bash -c "fuse-overlayfs -o lowerdir=/home/bob-the-builder/workdir/squashfs-root -o upperdir=/home/bob-the-builder/workdir/overlay-scratch -o workdir=/home/bob-the-builder/workdir/overlay-workdir /home/bob-the-builder/workdir/overlay-fs
+mkdir /home/bob-the-builder/workdir/overlay-fs/Audiophile2NonLinux
+chmod 777 /home/bob-the-builder/workdir/overlay-fs/Audiophile2NonLinux
+cp -a /download-cache/epc/NonLinux.pkg.tar.gz /sources/hook /sources/install /sources/sda.sfdisk /home/bob-the-builder/workdir/overlay-fs/Audiophile2NonLinux
+cp -a /sources/runme.sh /home/bob-the-builder/workdir/overlay-fs/etc/profile.d/
+"
+
+sudo ~/workdir/overlay-fs/bin/arch-chroot ~/workdir/overlay-fs /bin/bash -c "\
+set -x 
 
 cp /Audiophile2NonLinux/install/nlhook /lib/initcpio/install/nlhook
 cp /Audiophile2NonLinux/install/oroot /lib/initcpio/install/oroot
@@ -44,7 +48,7 @@ cd /etc/apl-files && ./runme.sh
 cd /etc/apl-files && ./autologin.sh
 
 pacman --noconfirm -Sy
-pacman --noconfirm -Su
+# pacman --noconfirm -Su
 
 pacman --noconfirm -Rcs xorg gnome mesa man-db man-pages b43-fwcutter geoip ipw2100-fw ipw2200-fw libjpeg-turbo tango-icon-theme xorg-xmessage xf86-input-evdev xf86-input-synaptics zd1211-firmware xfsprogs cifs-utils emacs-nox lvm2 fuse2
 pacman --noconfirm -S cpupower git cmake make gcc glibmm pkgconf jdk11-openjdk libsoup freetype2 boost libpng png++

@@ -32,7 +32,8 @@ add_custom_command(
     COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/runInDocker.sh
         ${CMAKE_CURRENT_BINARY_DIR}
         ${CMAKE_SOURCE_DIR}
-        " "
+        ${DOWNLOAD_CACHE_DIR}
+        "set -x"
         "git config --global user.email bob@the-builder.com"
         "mkdir -p /workdir/fs"
         'git clone https://github.com/nonlinear-labs-dev/nonlinux.git /workdir/fs/nonlinux || true'
@@ -48,7 +49,7 @@ add_custom_command(
     COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/runInDocker.sh
         ${CMAKE_CURRENT_BINARY_DIR}
         ${CMAKE_SOURCE_DIR}
-        " "
+        ${DOWNLOAD_CACHE_DIR}
         "git config --global user.email bob@the-builder.com"
         "mkdir -p /workdir/fs"
         "cd /workdir/fs/nonlinux"
@@ -65,13 +66,16 @@ add_custom_command(
     COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/runInDocker.sh
         ${CMAKE_CURRENT_BINARY_DIR}
         ${CMAKE_SOURCE_DIR}
-        " "
+        ${DOWNLOAD_CACHE_DIR}
+        "whoami"
         "mkdir -p /workdir/fs"
         "mkdir -p /workdir/fs/ccache"
         "export HOME=/workdir/fs/ccache"
         "cd /workdir/fs/nonlinux"
         "git pull origin ${NONLINUX}"
         "make nonlinear_defconfig"
+        "mkdir -p /download-cache/buildroot-packages"
+        "cp -nr /download-cache/buildroot-packages/dl /workdir/fs/nonlinux/"
     COMMAND touch .nonlinux-setup
 )
 
@@ -82,7 +86,7 @@ add_custom_command(
     COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/runInDocker.sh
         ${CMAKE_CURRENT_BINARY_DIR}
         ${CMAKE_SOURCE_DIR}
-        " "
+        ${DOWNLOAD_CACHE_DIR}
         "mkdir -p /workdir/fs"
         "mkdir -p /workdir/fs/ccache"
         "export HOME=/workdir/fs/ccache"
@@ -97,8 +101,9 @@ add_custom_command(
         "make espi_driver-rebuild"
         "rm -rf /workdir/fs/nonlinux/output/target/mnt/.not-mounted"
         "make"
+        "mkdir -p /download-cache/buildroot-packages"
+        "cp -nr /workdir/fs/nonlinux/dl/ /download-cache/buildroot-packages/"
         "cp /workdir/fs/nonlinux/output/images/rootfs.tar.gz /workdir/"
-        "chown ${USER_ID}.${GROUP_ID} /workdir/rootfs.tar.gz"
     COMMAND echo "The final rootfs is located at ${CMAKE_BINARY_DIR}/build-tools/bbb/rootfs.tar.gz"
 )
 
@@ -109,7 +114,7 @@ add_custom_command(
     COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/runInDocker.sh
         ${CMAKE_CURRENT_BINARY_DIR}
         ${CMAKE_SOURCE_DIR}
-        " -ti "
+        ${DOWNLOAD_CACHE_DIR}
         "mkdir -p /workdir/fs"
         "mkdir -p /workdir/fs/ccache"
         "export HOME=/workdir/fs/ccache"

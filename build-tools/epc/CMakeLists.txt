@@ -25,29 +25,32 @@ add_custom_command(
 )
 
 add_custom_command(
-    COMMENT "Download APLinux image to ${CMAKE_CURRENT_BINARY_DIR}/AP-Linux-V.4.0.iso"
-    OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/AP-Linux-V.4.0.iso
+    COMMENT "Download APLinux image to ${DOWNLOAD_CACHE_DIR}/epc/AP-Linux-V.4.0.iso"
+    OUTPUT ${DOWNLOAD_CACHE_DIR}/epc/AP-Linux-V.4.0.iso
     #COMMAND wget https://netix.dl.sourceforge.net/project/ap-linux/AP-Linux-V.4.0.iso
-    COMMAND wget https://nonlinearlabs.s3.eu-central-1.amazonaws.com/AP-Linux-V.4.0.iso
+    COMMAND mkdir -p ${DOWNLOAD_CACHE_DIR}/epc
+    COMMAND wget https://nonlinearlabs.s3.eu-central-1.amazonaws.com/AP-Linux-V.4.0.iso -O ${DOWNLOAD_CACHE_DIR}/epc/AP-Linux-V.4.0.iso
 )
 
 add_custom_command(
     COMMENT "Download update packages"
-    OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/NonLinux.pkg.tar.gz
+    OUTPUT ${DOWNLOAD_CACHE_DIR}/epc/NonLinux.pkg.tar.gz
     #COMMAND wget https://github.com/nonlinear-labs-dev/Audiophile2NonLinux/releases/download/1.0/NonLinux.pkg.tar.gz
-    COMMAND wget https://nonlinearlabs.s3.eu-central-1.amazonaws.com/NonLinux.pkg.tar.gz
+    COMMAND mkdir -p ${DOWNLOAD_CACHE_DIR}/epc
+    COMMAND wget https://nonlinearlabs.s3.eu-central-1.amazonaws.com/NonLinux.pkg.tar.gz -O ${DOWNLOAD_CACHE_DIR}/epc/NonLinux.pkg.tar.gz
 )
 
 add_custom_command(
     COMMENT "Create NonLinux ISO Image"
     DEPENDS .docker-container-created
-    DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/AP-Linux-V.4.0.iso
-    DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/NonLinux.pkg.tar.gz
+    DEPENDS ${DOWNLOAD_CACHE_DIR}/epc/AP-Linux-V.4.0.iso
+    DEPENDS ${DOWNLOAD_CACHE_DIR}/epc/NonLinux.pkg.tar.gz
     DEPENDS ${EPC_SCRIPTS}
     OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/NonLinuxAP.iso
     COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/runScriptInDocker.sh
         ${CMAKE_CURRENT_BINARY_DIR}
         ${CMAKE_CURRENT_SOURCE_DIR}
+        ${DOWNLOAD_CACHE_DIR}
         ${CMAKE_CURRENT_SOURCE_DIR}/createNonlinuxISO.sh
 )
 
@@ -58,13 +61,14 @@ add_custom_command(
 
 add_custom_command(
     COMMENT "Create local rootfs"
-    DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/AP-Linux-V.4.0.iso
-    DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/NonLinux.pkg.tar.gz
+    DEPENDS ${DOWNLOAD_CACHE_DIR}/epc/AP-Linux-V.4.0.iso
+    DEPENDS ${DOWNLOAD_CACHE_DIR}/epc/NonLinux.pkg.tar.gz
     DEPENDS .docker-container-created
     OUTPUT .nonlinux-local-rootfs
     COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/runScriptInDocker.sh
         ${CMAKE_CURRENT_BINARY_DIR}
         ${CMAKE_CURRENT_SOURCE_DIR}
+        ${DOWNLOAD_CACHE_DIR}
         ${CMAKE_CURRENT_SOURCE_DIR}/createLocalRootFS.sh
     COMMAND touch .nonlinux-local-rootfs
 )
@@ -78,6 +82,7 @@ add_custom_command(
     COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/runScriptInDocker.sh
         ${CMAKE_CURRENT_BINARY_DIR}
         ${CMAKE_SOURCE_DIR}
+        ${DOWNLOAD_CACHE_DIR}
         ${CMAKE_CURRENT_SOURCE_DIR}/createUpdate.sh
 )
 
