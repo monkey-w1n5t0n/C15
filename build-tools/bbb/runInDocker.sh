@@ -14,6 +14,7 @@ TMPSCRIPTBASE=$(basename $TMPSCRIPT)
 TMPDIRNAME="$BINARY_DIR/tmp"
 TMPSCRIPT="$TMPDIRNAME/$TMPSCRIPTBASE"
 mkdir -p $TMPDIRNAME
+trap "rm -rf $TMPDIRNAME" EXIT
 
 GROUP_ID=$(id -g $USER)
 USER_ID=$(id -u $USER)
@@ -29,6 +30,7 @@ useradd -m -u ${USER_ID} bob-the-builder
 cd /home/bob-the-builder 
 chmod +x /script/$TMPSCRIPTBASE 
 runuser -l bob-the-builder -c /script/$TMPSCRIPTBASE"
+
 
 echo "" > $TMPSCRIPT
 

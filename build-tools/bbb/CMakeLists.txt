@@ -19,6 +19,7 @@ EXECUTE_PROCESS(OUTPUT_VARIABLE USER_ID COMMAND sh -c "id -u $USER")
 string(STRIP ${GROUP_ID} GROUP_ID)
 string(STRIP ${USER_ID} USER_ID)
 
+
 add_custom_command(
     COMMENT "Create Docker Container for the current User ${USER}"
     OUTPUT .docker-container-created 
@@ -89,8 +90,8 @@ add_custom_command(
         ${CMAKE_SOURCE_DIR}
         ${DOWNLOAD_CACHE_DIR}
         "mkdir -p /workdir/fs"
-        "mkdir -p /workdir/fs/ccache"
-        "export HOME=/workdir/fs/ccache"
+        "mkdir -p /download-cache/buildroot-ccache"
+        "export HOME=/download-cache/buildroot-ccache"
         'rm -rf /workdir/fs/nonlinux/output/target/usr/C15'
         'rm -rf /workdir/fs/nonlinux/output/target/usr/C15-\*'
         "cd /workdir/fs/nonlinux"
@@ -117,8 +118,8 @@ add_custom_command(
         ${CMAKE_SOURCE_DIR}
         ${DOWNLOAD_CACHE_DIR}
         "mkdir -p /workdir/fs"
-        "mkdir -p /workdir/fs/ccache"
-        "export HOME=/workdir/fs/ccache"
+        "mkdir -p /download-cache/buildroot-ccache"
+        "export HOME=/download-cache/buildroot-ccache"
         "cd /workdir/fs/nonlinux"
         "bash"
 )

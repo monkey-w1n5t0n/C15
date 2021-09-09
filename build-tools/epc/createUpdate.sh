@@ -158,6 +158,7 @@ update_fstab() {
 main() {
     set -x
     ln -s /bindir/fs /workdir || error "Mouning filesystem failed."
+    mount --bind /download-cache/epc/unsquashed /workdir/squashfs-root
 
     setup_build_overlay || error "Setting up build overlay failed."
     build_update || error "Building the update failed"

@@ -3,8 +3,6 @@
 set -e
 set -x
 
-mount -t tmpfs tmpfs /mnt
-
 INTERNAL="/mnt"
 
 mkdir -p /bindir/fs
@@ -14,9 +12,11 @@ rm -rf /workdir/squashfs-root /workdir/overlay-scratch /workdir/overlay-workdir 
 
 mkdir -p $INTERNAL/AP-Linux-mnt /workdir/overlay-scratch /workdir/overlay-workdir /workdir/overlay-fs
 fuseiso /download-cache/epc/AP-Linux-V.4.0.iso $INTERNAL/AP-Linux-mnt
-unsquashfs -no-xattrs $INTERNAL/AP-Linux-mnt/arch/x86_64/airootfs.sfs
 
-mv /squashfs-root /workdir
+[ ! -d /download-cache/epc/unsquashed ] && unsquashfs -d /download-cache/epc/unsquashed -no-xattrs $INTERNAL/AP-Linux-mnt/arch/x86_64/airootfs.sfs
+
+mkdir /workdir/squashfs-root
+mount --bind /download-cache/epc/unsquashed /workdir/squashfs-root
 fuse-overlayfs -o lowerdir=/workdir/squashfs-root -o upperdir=/workdir/overlay-scratch -o workdir=/workdir/overlay-workdir /workdir/overlay-fs
 mkdir /workdir/overlay-fs/Audiophile2NonLinux
 chmod 777 /workdir/overlay-fs/Audiophile2NonLinux
