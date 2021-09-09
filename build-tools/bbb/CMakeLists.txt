@@ -36,6 +36,7 @@ add_custom_command(
         "set -x"
         "git config --global user.email bob@the-builder.com"
         "mkdir -p /workdir/fs"
+        "rm -rf /workdir/fs/nonlinux"
         'git clone https://github.com/nonlinear-labs-dev/nonlinux.git /workdir/fs/nonlinux || true'
         "cd /workdir/fs/nonlinux"
         'git remote add rw git@github.com:nonlinear-labs-dev/nonlinux.git || true'
@@ -74,7 +75,7 @@ add_custom_command(
         "cd /workdir/fs/nonlinux"
         "git pull origin ${NONLINUX}"
         "make nonlinear_defconfig"
-        "mkdir -p /download-cache/buildroot-packages"
+        "mkdir -p /download-cache/buildroot-packages/dl"
         "cp -nr /download-cache/buildroot-packages/dl /workdir/fs/nonlinux/"
     COMMAND touch .nonlinux-setup
 )
