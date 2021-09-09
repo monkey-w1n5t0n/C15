@@ -7,7 +7,6 @@ shift
 DOWNLOAD_CACHE_DIR=$(realpath $1)
 shift
 
-
 SSH_DIR=$(realpath "$HOME/.ssh")
 
 TMPSCRIPT=$(mktemp)
@@ -16,6 +15,8 @@ TMPDIRNAME="$BINARY_DIR/tmp"
 TMPSCRIPT="$TMPDIRNAME/$TMPSCRIPTBASE"
 mkdir -p $TMPDIRNAME
 
+GROUP_ID=$(id -g $USER)
+USER_ID=$(id -u $USER)
 
 THESCRIPT="
 set -x 
@@ -37,10 +38,7 @@ done
 
 tty && TTY_OPTION=" -ti "
 
-GROUP_ID=$(id -g $USER)
-USER_ID=$(id -u $USER)
-
 mkdir -p $DOWNLOAD_CACHE_DIR
 
 DOCKERNAME="nl-cross-build-environment"
-docker run $TTY_OPTION --privileged --rm -e GROUP_ID=$GROUP_ID -e USER_ID=$USER_ID -v $DOWNLOAD_CACHE_DIR:/download-cache -v $SSH_DIR:/host-ssh -v $TMPDIRNAME:/script -v $BINARY_DIR:/workdir -v $SOURCE_DIR:/sources $DOCKERNAME bash $THESCRIPT
+docker run $TTY_OPTION --privileged --rm -e GROUP_ID=$GROUP_ID -e USER_ID=$USER_ID -v $DOWNLOAD_CACHE_DIR:/download-cache -v $SSH_DIR:/host-ssh -v $TMPDIRNAME:/script -v $BINARY_DIR:/workdir -v $SOURCE_DIR:/sources $DOCKERNAME bash -c "$THESCRIPT"
