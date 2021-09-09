@@ -18,7 +18,7 @@ fuseiso /download-cache/epc/AP-Linux-V.4.0.iso $INTERNAL/AP-Linux-mnt
 mkdir /workdir/squashfs-root
 mount --bind /download-cache/epc/unsquashed /workdir/squashfs-root
 fuse-overlayfs -o lowerdir=/workdir/squashfs-root -o upperdir=/workdir/overlay-scratch -o workdir=/workdir/overlay-workdir /workdir/overlay-fs
-mkdir /workdir/overlay-fs/Audiophile2NonLinux
+mkdir -p /workdir/overlay-fs/Audiophile2NonLinux
 chmod 777 /workdir/overlay-fs/Audiophile2NonLinux
 cp -a /download-cache/epc/NonLinux.pkg.tar.gz /sources/hook /sources/install /sources/sda.sfdisk /workdir/overlay-fs/Audiophile2NonLinux
 cp -a /sources/runme.sh /workdir/overlay-fs/etc/profile.d/
