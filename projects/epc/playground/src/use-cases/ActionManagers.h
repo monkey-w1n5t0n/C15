@@ -7,13 +7,13 @@
 class PresetManager;
 class AudioEngineProxy;
 class HWUI;
-class Settings;
 
 class ActionManagers
 {
  public:
-  ActionManagers(UpdateDocumentContributor* parent, PresetManager& pm, AudioEngineProxy& aeProx, HWUI& hwui,
-                 Settings& settings);
+  ActionManagers(UpdateDocumentContributor* parent, PresetManager& pm, AudioEngineProxy& aeProx,
+                                    HWUI& hwui);
+
 
  private:
   typedef std::shared_ptr<SectionAndActionManager> tManagerPtr;

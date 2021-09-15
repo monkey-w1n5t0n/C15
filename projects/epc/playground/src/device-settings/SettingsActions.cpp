@@ -14,14 +14,37 @@
 #include <device-settings/Passphrase.h>
 #include <http/HTTPRequest.h>
 
-SettingsActions::SettingsActions(UpdateDocumentContributor* parent, Settings& settings, PresetManager& pm)
-    : SectionAndActionManager(parent, "/settings/")
+SettingsActions::SettingsActions(Settings &settings)
+    : super("/settings/")
 {
-  addAction("set-setting", [&](const std::shared_ptr<NetworkRequest>& request) {
+  addAction("set-setting", [&](std::shared_ptr<NetworkRequest> request) {
     Glib::ustring key = request->get("key");
     Glib::ustring value = request->get("value");
-    SettingsUseCases useCases(settings);
-    useCases.setSettingFromWebUI(key, value, pm);
+
+    if(Application::exists() && !key.empty())
+    {
+      SettingsUseCases useCases(Application::get().getSettings());
+      useCases.setSettingFromWebUI(key, value);
+    }
+  });
+
+  addAction("inc-test-display", [&](std::shared_ptr<NetworkRequest> request) {
+    auto &app = Application::get();
+    auto &boled = app.getHWUI()->getPanelUnit().getEditPanel().getBoled();
+    auto &soled = app.getHWUI()->getBaseUnit().getPlayPanel().getSOLED();
+    auto panelTestLayout = dynamic_cast<TestLayout *>(boled.getLayout().get());
+    auto baseTestLayout = dynamic_cast<TestLayout *>(soled.getLayout().get());
+
+    if(panelTestLayout && baseTestLayout)
+    {
+      baseTestLayout->iterate();
+      panelTestLayout->iterate();
+    }
+    else
+    {
+      boled.setOverlay(new TestLayout(boled));
+      soled.setOverlay(new TestLayout(soled));
+    }
   });
 
   addAction("set-direct-load-with-load-to-part", [&](const std::shared_ptr<NetworkRequest>& request) {
@@ -55,12 +78,12 @@ SettingsActions::SettingsActions(UpdateDocumentContributor* parent, Settings& se
   });
 
   addAction("default-high-res", [&](auto request) {
-    SettingsUseCases useCase(settings);
+    SettingsUseCases useCase(Application::get().getSettings());
     useCase.setMappingsToHighRes();
   });
 
   addAction("default-classic-midi", [&](auto request) {
-    SettingsUseCases useCase(settings);
+    SettingsUseCases useCase(Application::get().getSettings());
     useCase.setMappingsToClassicMidi();
   });
 
@@ -71,7 +94,7 @@ SettingsActions::SettingsActions(UpdateDocumentContributor* parent, Settings& se
       auto aspect = std::stoi(request->get("aspect"));
       auto value = request->get("value") == "1";
 
-      SettingsUseCases useCase(settings);
+      SettingsUseCases useCase(Application::get().getSettings());
       useCase.updateRoutingAspect(hw, aspect, value);
     }
     catch(...)
@@ -86,7 +109,7 @@ SettingsActions::SettingsActions(UpdateDocumentContributor* parent, Settings& se
 
   addAction("set-all-routings-to-value", [&](auto request) {
     auto requestedState = request->get("state") == "1";
-    SettingsUseCases useCase(settings);
+    SettingsUseCases useCase(Application::get().getSettings());
     useCase.setAllRoutingEntries(requestedState);
     nltools::Log::error(ExceptionTools::handle_eptr(std::current_exception()));
   });
@@ -110,14 +133,18 @@ SettingsActions::SettingsActions(UpdateDocumentContributor* parent, Settings& se
     }
   });
 
-  addAction("dice-passphrase", [&](auto) {
-    SettingsUseCases useCases(settings);
-    useCases.dicePassphrase();
+  addAction("dice-passphrase", [](auto) {
+      if(Application::exists()) {
+        SettingsUseCases useCases(Application::get().getSettings());
+        useCases.dicePassphrase();
+      }
   });
 
-  addAction("default-passphrase", [&](auto) {
-    SettingsUseCases useCases(settings);
-    useCases.defaultPassphrase();
+  addAction("default-passphrase", [](auto) {
+    if(Application::exists()) {
+      SettingsUseCases useCases(Application::get().getSettings());
+      useCases.defaultPassphrase();
+    }
   });
 }
 

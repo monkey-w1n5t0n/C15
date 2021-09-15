@@ -117,8 +117,7 @@ void BankEditButtonMenu::selectButton(size_t i)
 void BankEditButtonMenu::newBank()
 {
   auto pm = Application::get().getPresetManager();
-  auto settings = Application::get().getSettings();
-  PresetManagerUseCases useCases(*pm, *settings);
+  PresetManagerUseCases useCases(pm);
   auto pos = pm->calcDefaultBankPositionForNewBank();
   useCases.newBank(std::to_string(pos.first), std::to_string(pos.second), std::nullopt);
 
@@ -140,9 +139,7 @@ void BankEditButtonMenu::importBankFromPath(const std::filesystem::directory_ent
   if(file != std::filesystem::directory_entry())
   {
     SplashLayout::start();
-    auto pm = Application::get().getPresetManager();
-    auto settings = Application::get().getSettings();
-    PresetManagerUseCases useCase(*pm, *settings);
+    PresetManagerUseCases useCase(Application::get().getPresetManager());
     useCase.importBankFromPath(file, [](const std::string& name) { SplashLayout::addStatus("Importing " + name); });
     SplashLayout::finish();
   }
@@ -222,11 +219,10 @@ void BankEditButtonMenu::pasteBank()
 void BankEditButtonMenu::deleteBank()
 {
   auto pm = Application::get().getPresetManager();
-  auto settings = Application::get().getSettings();
-  PresetManagerUseCases useCase(*pm, *settings);
+  PresetManagerUseCases useCases(pm);
   if(auto bank = pm->getSelectedBank())
   {
-    useCase.deleteBank(bank);
+    useCases.deleteBank(bank);
   }
 
   auto hwui = Application::get().getHWUI();
@@ -237,8 +233,7 @@ void BankEditButtonMenu::deleteBank()
 void BankEditButtonMenu::moveLeft()
 {
   auto pm = Application::get().getPresetManager();
-  auto settings = Application::get().getSettings();
-  PresetManagerUseCases useCase(*pm, *settings);
+  PresetManagerUseCases useCase(pm);
   if(auto bank = pm->getSelectedBank())
     useCase.moveLeft(bank);
 }
@@ -246,8 +241,7 @@ void BankEditButtonMenu::moveLeft()
 void BankEditButtonMenu::moveRight()
 {
   auto pm = Application::get().getPresetManager();
-  auto settings = Application::get().getSettings();
-  PresetManagerUseCases useCase(*pm, *settings);
+  PresetManagerUseCases useCase(pm);
 
   if(auto bank = pm->getSelectedBank())
     useCase.moveRight(bank);
@@ -256,18 +250,15 @@ void BankEditButtonMenu::moveRight()
 void BankEditButtonMenu::selectMidi()
 {
   auto pm = Application::get().getPresetManager();
-  auto settings = Application::get().getSettings();
   auto bank = pm->getSelectedBank();
-  PresetManagerUseCases useCase(*pm, *settings);
-  useCase.selectMidiBank(bank);
+  PresetManagerUseCases useCases(pm);
+  useCases.selectMidiBank(bank);
 }
 
 void BankEditButtonMenu::removeMidi()
 {
-  auto pm = Application::get().getPresetManager();
-  auto settings = Application::get().getSettings();
-  PresetManagerUseCases useCase(*pm, *settings);
-  useCase.selectMidiBank(nullptr);
+  PresetManagerUseCases useCases(Application::get().getPresetManager());
+  useCases.selectMidiBank(nullptr);
 }
 
 void BankEditButtonMenu::correctMenuSelection()

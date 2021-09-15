@@ -15,17 +15,14 @@
 TEST_CASE("Import PresetManager consumes memory as expected")
 {
   auto pm = TestHelper::getPresetManager();
-  {
-    auto trash = UNDO::Scope::startTrashTransaction();
-    pm->clear(trash->getTransaction());
-  }
+  auto trash = UNDO::Scope::startTrashTransaction();
+  pm->clear(trash->getTransaction());
 
   auto memUsage = nltools::Log::MemUsageLogger(nltools::Log::Debug, __PRETTY_FUNCTION__);
   {
-    auto settings = TestHelper::getSettings();
-    PresetManagerUseCases uc(*pm, *settings);
+    PresetManagerUseCases uc(pm);
     FileInStream stream(getSourceDir() + "/projects/epc/playground/test-resources/one_bank.xml.tar", true);
-    uc.importBackupFile(stream, {}, TestHelper::getAudioEngineProxy());
+    uc.importBackupFile(stream, {});
   }
 
   CHECK(memUsage.getUsage() < 8 * 1024 * 1024);
@@ -34,18 +31,18 @@ TEST_CASE("Import PresetManager consumes memory as expected")
 TEST_CASE("Import PresetManager overwrites banks")
 {
   auto pm = TestHelper::getPresetManager();
-  auto settings = TestHelper::getSettings();
-  PresetManagerUseCases uc(*pm, *settings);
-  uc.clear();
+  auto trash = UNDO::Scope::startTrashTransaction();
+  pm->clear(trash->getTransaction());
 
+  PresetManagerUseCases uc(pm);
   auto memUsage = nltools::Log::MemUsageLogger(nltools::Log::Debug, __PRETTY_FUNCTION__);
   FileInStream oneStream(getSourceDir() + "/projects/epc/playground/test-resources/one_bank.xml.tar", true);
-  uc.importBackupFile(oneStream, {}, TestHelper::getAudioEngineProxy());
+  uc.importBackupFile(oneStream, {});
   REQUIRE(pm->getBanks().size() == 1);
   REQUIRE(pm->getBanks().front()->getName(false) == "Ulis Bank 07");
 
   FileInStream otherStream(getSourceDir() + "/projects/epc/playground/test-resources/other_bank.xml.tar", true);
-  uc.importBackupFile(otherStream, {}, TestHelper::getAudioEngineProxy());
+  uc.importBackupFile(otherStream, {});
   REQUIRE(pm->getBanks().size() == 1);
   REQUIRE(pm->getBanks().front()->getName(false) == "NL Weird 06");
 
@@ -55,18 +52,18 @@ TEST_CASE("Import PresetManager overwrites banks")
 TEST_CASE("Import PresetManager is undoable")
 {
   auto pm = TestHelper::getPresetManager();
-  auto settings = TestHelper::getSettings();
-  PresetManagerUseCases uc(*pm, *settings);
-  uc.clear();
+  auto trash = UNDO::Scope::startTrashTransaction();
+  pm->clear(trash->getTransaction());
 
+  PresetManagerUseCases uc(pm);
   auto memUsage = nltools::Log::MemUsageLogger(nltools::Log::Debug, __PRETTY_FUNCTION__);
   FileInStream oneStream(getSourceDir() + "/projects/epc/playground/test-resources/one_bank.xml.tar", true);
-  uc.importBackupFile(oneStream, {}, TestHelper::getAudioEngineProxy());
+  uc.importBackupFile(oneStream, {});
   REQUIRE(pm->getBanks().size() == 1);
   REQUIRE(pm->getBanks().front()->getName(false) == "Ulis Bank 07");
 
   FileInStream otherStream(getSourceDir() + "/projects/epc/playground/test-resources/other_bank.xml.tar", true);
-  uc.importBackupFile(otherStream, {}, TestHelper::getAudioEngineProxy());
+  uc.importBackupFile(otherStream, {});
   REQUIRE(pm->getBanks().size() == 1);
   REQUIRE(pm->getBanks().front()->getName(false) == "NL Weird 06");
 

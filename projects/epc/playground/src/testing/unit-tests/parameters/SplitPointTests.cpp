@@ -22,10 +22,7 @@ TEST_CASE("Split Point Display Value")
   auto splitII = dynamic_cast<SplitPointParameter*>(group.findParameterByID({ 1, VoiceGroup::II }));
   g_assert(splitI != nullptr);
 
-  auto settings = TestHelper::getSettings();
-  auto pm = TestHelper::getPresetManager();
-
-  SyncSplitSettingUseCases useCases(*settings->getSetting<SplitPointSyncParameters>(), *pm);
+  auto useCases = SyncSplitSettingUseCases::get();
 
   auto transScope = UNDO::Scope::startTrashTransaction();
   auto transaction = transScope->getTransaction();
@@ -52,11 +49,9 @@ TEST_CASE("Split Point Display Value")
 TEST_CASE("Split Point Helper Functions")
 {
   auto eb = TestHelper::getEditBuffer();
-  auto settings = TestHelper::getSettings();
-  auto pm = TestHelper::getPresetManager();
   auto sI = eb->findAndCastParameterByID<SplitPointParameter>({ C15::PID::Split_Split_Point, VoiceGroup::I });
   auto sII = eb->findAndCastParameterByID<SplitPointParameter>({ C15::PID::Split_Split_Point, VoiceGroup::II });
-  SyncSplitSettingUseCases useCases(*settings->getSetting<SplitPointSyncParameters>(), *pm);
+  auto useCases = SyncSplitSettingUseCases::get();
 
   WHEN("Init")
   {
@@ -89,13 +84,12 @@ TEST_CASE("Sync Setting gets updated on store and load")
 {
   auto pm = TestHelper::getPresetManager();
   auto eb = TestHelper::getEditBuffer();
-  auto settings = TestHelper::getSettings();
   EditBufferUseCases ebUseCases(*eb);
 
   auto sI = eb->findAndCastParameterByID<SplitPointParameter>({ C15::PID::Split_Split_Point, VoiceGroup::I });
   auto sII = eb->findAndCastParameterByID<SplitPointParameter>({ C15::PID::Split_Split_Point, VoiceGroup::II });
-  SyncSplitSettingUseCases useCases(*settings->getSetting<SplitPointSyncParameters>(), *pm);
-  PresetManagerUseCases pmUseCases(*pm, *settings);
+  auto useCases = SyncSplitSettingUseCases::get();
+  PresetManagerUseCases pmUseCases(pm);
 
   useCases.disableSyncSetting();
 

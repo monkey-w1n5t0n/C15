@@ -97,16 +97,14 @@ Bank *MockPresetStorage::createBank()
 {
   auto eb = getEditBuffer();
   auto pm = eb->getParent();
-  auto settings = TestHelper::getSettings();
-  PresetManagerUseCases useCase(*pm, *settings);
+  PresetManagerUseCases useCase(pm);
   return useCase.addBank();
 }
 
 DualPresetBank::DualPresetBank()
 {
   auto pm = Application::get().getPresetManager();
-  auto settings = Application::get().getSettings();
-  PresetManagerUseCases pmUseCase(*pm, *settings);
+  PresetManagerUseCases pmUseCase(pm);
   m_bank = pmUseCase.addBank();
   BankUseCases bankUseCases(m_bank);
 
@@ -126,8 +124,7 @@ DualPresetBank::DualPresetBank()
 DualPresetBank::~DualPresetBank()
 {
   auto pm = Application::get().getPresetManager();
-  auto settings = TestHelper::getSettings();
-  PresetManagerUseCases useCases(*pm, *settings);
+  PresetManagerUseCases useCases(pm);
   useCases.deleteBank(m_bank);
 }
 

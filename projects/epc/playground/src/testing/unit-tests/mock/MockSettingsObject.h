@@ -5,7 +5,7 @@ class MockSettingsObject : public Settings
 {
  public:
   typedef std::function<int(uint64_t)> tOnChangeCB;
-  explicit MockSettingsObject(UpdateDocumentMaster* m);
+  using Settings::Settings;
 
   void setOnChangeCB(tOnChangeCB&& cb);
   tUpdateID onChange(uint64_t flags) override;

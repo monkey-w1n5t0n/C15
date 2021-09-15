@@ -4,15 +4,13 @@ FuxieSwarmsTestBank::FuxieSwarmsTestBank()
 {
   const auto bankFile = getSourceDir() + "/projects/epc/playground/test-resources/Fuxi_Swarms.xml";
   FileInStream stream(bankFile, false);
-  auto settings = TestHelper::getSettings();
-  PresetManagerUseCases useCase(*TestHelper::getPresetManager(), *settings);
+  PresetManagerUseCases useCase(TestHelper::getPresetManager());
   m_bank = useCase.importBankFromStream(stream, 0, 0, bankFile, [](auto) {});
 }
 
 FuxieSwarmsTestBank::~FuxieSwarmsTestBank()
 {
-  auto settings = Application::get().getSettings();
-  PresetManagerUseCases useCase(*TestHelper::getPresetManager(), *settings);
+  PresetManagerUseCases useCase(TestHelper::getPresetManager());
   useCase.deleteBank(m_bank);
 }
 

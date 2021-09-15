@@ -4,7 +4,7 @@
 #include <libundo/undo/SwapData.h>
 #include <libundo/undo/Transaction.h>
 #include <libundo/undo/TransactionCreationScope.h>
-#include <cmath>
+#include <math.h>
 #include <parameters/PhysicalControlParameter.h>
 #include <parameters/value/QuantizedValue.h>
 #include <presets/EditBuffer.h>
@@ -601,10 +601,9 @@ void HWUI::toggleCurrentVoiceGroupAndUpdateParameterSelection(UNDO::Transaction 
 
 void HWUI::toggleCurrentVoiceGroup()
 {
-  auto eb = Application::get().getPresetManager()->getEditBuffer();
-  auto scope = eb->getParameterFocusLockGuard();
+  auto scope = getParameterFocusLockGuard();
 
-  if(eb->getType() == SoundType::Single)
+  if(Application::get().getPresetManager()->getEditBuffer()->getType() == SoundType::Single)
     return;
 
   if(m_currentVoiceGroup == VoiceGroup::I)
@@ -840,9 +839,7 @@ void HWUI::onParameterSelection(Parameter *oldParameter, Parameter *newParameter
 {
   unsetFineMode();
 
-  auto eb = Application::get().getPresetManager()->getEditBuffer();
-
-  if(!eb->isParameterFocusLocked())
+  if(!isParameterFocusLocked())
   {
     if(getFocusAndMode().focus == UIFocus::Sound)
     {
@@ -858,4 +855,12 @@ void HWUI::onParameterSelection(Parameter *oldParameter, Parameter *newParameter
   }
 }
 
+bool HWUI::isParameterFocusLocked() const
+{
+  return m_parameterFocusLock.isLocked();
+}
 
+std::shared_ptr<ScopedGuard::Lock> HWUI::getParameterFocusLockGuard()
+{
+  return m_parameterFocusLock.lock();
+}

@@ -1,3 +1,4 @@
+#include <Application.h>
 #include <device-settings/Settings.h>
 #include <device-settings/SplitPointSyncParameters.h>
 #include <presets/PresetManager.h>
@@ -7,20 +8,23 @@
 #include <parameters/SplitPointParameter.h>
 #include "SyncSplitSettingUseCases.h"
 
-SyncSplitSettingUseCases::SyncSplitSettingUseCases(SplitPointSyncParameters& setting, PresetManager& pm)
-    : m_setting { setting }
-    , m_presetManager { pm }
-    , m_splitI{pm.getEditBuffer()->findAndCastParameterByID<SplitPointParameter>({C15::PID::Split_Split_Point, VoiceGroup::I})}
-    , m_splitII{pm.getEditBuffer()->findAndCastParameterByID<SplitPointParameter>({C15::PID::Split_Split_Point, VoiceGroup::II})}
+SyncSplitSettingUseCases& SyncSplitSettingUseCases::get()
 {
+  static SyncSplitSettingUseCases s;
+  return s;
 }
 
 void SyncSplitSettingUseCases::enableSyncSetting(UNDO::Transaction* t)
 {
   undoableSetSetting(t, true);
-  auto cpI = m_splitI->getControlPositionValue();
-  auto cpII = m_splitII->getValue().getNextStepValue(cpI, 1, false, false);
-  m_splitII->updateCPFromSyncChange(t, cpII);
+
+  auto eb = Application::get().getPresetManager()->getEditBuffer();
+  auto sI = eb->findAndCastParameterByID<SplitPointParameter>({ C15::PID::Split_Split_Point, VoiceGroup::I });
+  auto sII = eb->findAndCastParameterByID<SplitPointParameter>({ C15::PID::Split_Split_Point, VoiceGroup::II });
+
+  auto cpI = sI->getControlPositionValue();
+  auto cpII = sII->getValue().getNextStepValue(cpI, 1, false, false);
+  sII->updateCPFromSyncChange(t, cpII);
 }
 
 void SyncSplitSettingUseCases::disableSyncSetting(UNDO::Transaction* t)
@@ -28,29 +32,33 @@ void SyncSplitSettingUseCases::disableSyncSetting(UNDO::Transaction* t)
   undoableSetSetting(t, false);
 }
 
+SplitPointSyncParameters* SyncSplitSettingUseCases::getSyncSetting()
+{
+  return Application::get().getSettings()->getSetting<SplitPointSyncParameters>().get();
+}
+
 void SyncSplitSettingUseCases::undoableSetSetting(UNDO::Transaction* transaction, bool state)
 {
-  const auto oldState = m_setting.get();
-  m_setting.setState(state);
+  const auto oldState = getSyncSetting()->get();
+  getSyncSetting()->setState(state);
 
   transaction->addSimpleCommand(
-      [this, state](UNDO::Transaction::State s)
-      {
+      [this, state](UNDO::Transaction::State s) {
         if(s == UNDO::Transaction::State::REDOING)
-          m_setting.setState(state);
+          getSyncSetting()->setState(state);
       },
-      [this, oldState](auto s) { m_setting.setState(oldState); });
+      [this, oldState](auto s) { getSyncSetting()->setState(oldState); });
 }
 
 void SyncSplitSettingUseCases::enableSyncSetting()
 {
-  auto scope = m_presetManager.getUndoScope().startTransaction("Enable Split Sync");
+  auto scope = Application::get().getPresetManager()->getUndoScope().startTransaction("Enable Split Sync");
   enableSyncSetting(scope->getTransaction());
 }
 
 void SyncSplitSettingUseCases::disableSyncSetting()
 {
-  auto scope = m_presetManager.getUndoScope().startTransaction("Disable Split Sync");
+  auto scope = Application::get().getPresetManager()->getUndoScope().startTransaction("Disable Split Sync");
   disableSyncSetting(scope->getTransaction());
 }
 
@@ -68,8 +76,12 @@ void SyncSplitSettingUseCases::updateFromWebUI(const Glib::ustring& value)
 
 void SyncSplitSettingUseCases::toggleSyncSetting()
 {
-  if(m_setting.get())
+  if(getSyncSetting()->get())
+  {
     disableSyncSetting();
+  }
   else
+  {
     enableSyncSetting();
+  }
 }

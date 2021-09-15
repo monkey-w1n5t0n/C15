@@ -1,10 +1,5 @@
 #include "MockSettingsObject.h"
 
-MockSettingsObject::MockSettingsObject(UpdateDocumentMaster* m)
-    : Settings(m)
-{
-}
-
 const Glib::ustring& MockSettingsObject::getSettingFileNameToLoadFrom() const
 {
   static Glib::ustring emptyXMLPath = "";

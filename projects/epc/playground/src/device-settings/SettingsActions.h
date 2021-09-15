@@ -1,15 +1,16 @@
 #pragma once
 
-#include <presets/PresetManager.h>
-#include <http/SectionAndActionManager.h>
 #include "http/RPCActionManager.h"
 
 class Settings;
 
-class SettingsActions : public SectionAndActionManager
+class SettingsActions : public RPCActionManager
 {
+ private:
+  typedef RPCActionManager super;
+
  public:
-  explicit SettingsActions(UpdateDocumentContributor* parent, Settings& settings, PresetManager& pm);
+  explicit SettingsActions(Settings& settings);
   ~SettingsActions() override;
 
   SettingsActions(const SettingsActions& other) = delete;

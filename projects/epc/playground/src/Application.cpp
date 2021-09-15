@@ -90,8 +90,7 @@ Application::Application(int numArgs, char **argv)
     , m_isQuit(false)
     , m_usbChangeListener(std::make_unique<USBChangeListener>())
     , m_webUISupport(std::make_unique<WebUISupport>(m_http->getUpdateDocumentMaster()))
-    , m_actionManagers(m_http->getUpdateDocumentMaster(), *m_presetManager, *m_audioEngineProxy, *m_hwui,
-                            *m_settings)
+    , m_presetActionManager(m_http->getUpdateDocumentMaster(), *m_presetManager, *m_audioEngineProxy, *m_hwui)
 {
 #ifdef _PROFILING
   Profiler::get().enable(true);
@@ -100,7 +99,7 @@ Application::Application(int numArgs, char **argv)
   m_settings->init();
   m_hwui->init();
   m_http->init();
-  m_presetManager->init(m_audioEngineProxy.get());
+  m_presetManager->init();
   m_hwui->getBaseUnit().getPlayPanel().getSOLED().resetSplash();
   m_hwui->setFocusAndMode(FocusAndMode(UIFocus::Parameters, UIMode::Select));
 
@@ -309,5 +308,5 @@ bool Application::heartbeat()
 
 ActionManagers *Application::getActionManagers()
 {
-  return &m_actionManagers;
+  return &m_presetActionManager;
 }

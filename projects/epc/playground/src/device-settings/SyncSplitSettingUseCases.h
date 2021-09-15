@@ -2,13 +2,11 @@
 #include <libundo/undo/Transaction.h>
 
 class SplitPointSyncParameters;
-class SplitPointParameter;
-class PresetManager;
 
 class SyncSplitSettingUseCases
 {
  public:
-  SyncSplitSettingUseCases(SplitPointSyncParameters& setting, PresetManager& pm);
+  static SyncSplitSettingUseCases& get();
 
   void updateFromWebUI(const Glib::ustring& value);
   void enableSyncSetting();
@@ -20,10 +18,7 @@ class SyncSplitSettingUseCases
 
  private:
   void undoableSetSetting(UNDO::Transaction* transaction, bool state);
+  static SplitPointSyncParameters* getSyncSetting();
 
-  SplitPointSyncParameters& m_setting;
-  PresetManager& m_presetManager;
-
-  SplitPointParameter* m_splitI;
-  SplitPointParameter* m_splitII;
+  SyncSplitSettingUseCases() = default;
 };

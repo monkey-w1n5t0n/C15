@@ -73,8 +73,7 @@ bool AppendOverwriteInsertButtonMenu::animate()
 void AppendOverwriteInsertButtonMenu::executeAction()
 {
   auto pm = Application::get().getPresetManager();
-  auto settings = Application::get().getSettings();
-  PresetManagerUseCases useCases(*pm, *settings);
+  PresetManagerUseCases useCases(pm);
   auto actionPosition = m_parent.getSelectedPosition();
 
   if(auto selectedBank = pm->getBankAt(actionPosition.first))

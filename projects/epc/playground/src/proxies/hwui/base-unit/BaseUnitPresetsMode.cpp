@@ -17,7 +17,7 @@ void BaseUnitPresetsMode::setup()
     if(state)
       installButtonRepeat([]() {
         auto pm = Application::get().getPresetManager();
-        PresetManagerUseCases useCase(*pm, *Application::get().getSettings());
+        PresetManagerUseCases useCase(pm);
         useCase.selectPreviousPreset();
       });
     else
@@ -30,7 +30,7 @@ void BaseUnitPresetsMode::setup()
     if(state)
       installButtonRepeat([]() {
         auto pm = Application::get().getPresetManager();
-        PresetManagerUseCases useCase(*pm, *Application::get().getSettings());
+        PresetManagerUseCases useCase(pm);
         useCase.selectNextPreset();
       });
     else

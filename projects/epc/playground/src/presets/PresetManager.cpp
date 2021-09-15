@@ -55,7 +55,7 @@ PresetManager::~PresetManager()
   }
 }
 
-void PresetManager::init(AudioEngineProxy *aeProxy)
+void PresetManager::init()
 {
   PerformanceTimer timer(__PRETTY_FUNCTION__);
 
@@ -71,7 +71,7 @@ void PresetManager::init(AudioEngineProxy *aeProxy)
   if(file->query_exists())
   {
     nltools::Log::notify("Loading presetmanager at", path);
-    loadMetadataAndSendEditBufferToPlaycontroller(transaction, file, aeProxy);
+    loadMetadataAndSendEditBufferToPlaycontroller(transaction, file);
     loadInitSound(transaction, file);
     loadBanks(transaction, file);
     fixMissingPresetSelections(transaction);
@@ -223,13 +223,12 @@ std::shared_ptr<ScopedGuard::Lock> PresetManager::getLoadingLock()
 }
 
 void PresetManager::loadMetadataAndSendEditBufferToPlaycontroller(UNDO::Transaction *transaction,
-                                                                  const Glib::RefPtr<Gio::File> &pmFolder,
-                                                                  AudioEngineProxy *aeProxy)
+                                                                  const Glib::RefPtr<Gio::File> &pmFolder)
 {
   DebugLevel::gassy("loadMetadata", pmFolder->get_uri());
   SplashLayout::addStatus("Loading Edit Buffer");
   Serializer::read<PresetManagerMetadataSerializer>(transaction, pmFolder, ".metadata", this, SplashLayout::addStatus);
-  aeProxy->sendEditBuffer();
+  m_editBuffer->sendToAudioEngine();
 }
 
 void PresetManager::loadInitSound(UNDO::Transaction *transaction, const Glib::RefPtr<Gio::File> &pmFolder)

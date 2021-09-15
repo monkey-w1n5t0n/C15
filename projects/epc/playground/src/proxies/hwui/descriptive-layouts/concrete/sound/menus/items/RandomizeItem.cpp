@@ -25,11 +25,10 @@ RandomizeItem::~RandomizeItem() = default;
 MenuOverlay* RandomizeItem::createOverlay()
 {
   return new ChangeSettingWithCommitOverlay<RandomizeAmount>(getDefaultOverlayRect(), [] {
-    auto amount = Application::get().getSettings()->getSetting<RandomizeAmount>()->get();
     auto pm = Application::get().getPresetManager();
     auto eb = pm->getEditBuffer();
-    EditBufferUseCases useCases(*eb);
-    useCases.randomize(amount);
+    SoundUseCases useCases(eb, pm);
+    useCases.randomizeSound();
   });
 }
 
@@ -48,11 +47,10 @@ RandomizePart::~RandomizePart() = default;
 MenuOverlay* RandomizePart::createOverlay()
 {
   return new ChangeSettingWithCommitOverlay<RandomizeAmount>(getDefaultOverlayRect(), [] {
-    auto amount = Application::get().getSettings()->getSetting<RandomizeAmount>()->get();
     auto vg = Application::get().getHWUI()->getCurrentVoiceGroup();
     auto pm = Application::get().getPresetManager();
     auto eb = pm->getEditBuffer();
-    EditBufferUseCases useCases(*eb);
-    useCases.randomizePart(vg, amount);
+    SoundUseCases useCases(eb, pm);
+    useCases.randomizePart(vg);
   });
 }

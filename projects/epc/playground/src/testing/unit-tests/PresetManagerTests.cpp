@@ -5,7 +5,25 @@
 #include <presets/Preset.h>
 #include <presets/EditBuffer.h>
 #include <device-settings/Settings.h>
-#include <use-cases/PresetUseCases.h>
+
+namespace Helper
+{
+
+  void clearPresetManager()
+  {
+    auto pm = TestHelper::getPresetManager();
+    auto scope = TestHelper::createTestScope();
+    pm->clear(scope->getTransaction());
+    REQUIRE(pm->getNumBanks() == 0);
+  }
+
+  Bank* getBank(const Preset* p)
+  {
+    auto bank = dynamic_cast<Bank*>(p->getParent());
+    REQUIRE(bank != nullptr);
+    return bank;
+  }
+}
 
 TEST_CASE("Preset Manager Init")
 {
@@ -16,13 +34,12 @@ TEST_CASE("Preset Manager Init")
 TEST_CASE("Create Bank")
 {
   auto pm = TestHelper::getPresetManager();
-  auto settings = TestHelper::getSettings();
-  PresetManagerUseCases useCase(*pm, *settings);
-  useCase.clear();
+  Helper::clearPresetManager();
 
   SECTION("New Bank")
   {
-    auto newBank = useCase.createBankAndStoreEditBuffer();
+    auto scope = TestHelper::createTestScope();
+    auto newBank = pm->addBank(scope->getTransaction());
     REQUIRE(newBank != nullptr);
     REQUIRE(pm->findBank(newBank->getUuid()) == newBank);
     REQUIRE(pm->getNumBanks() == 1);
@@ -49,22 +66,18 @@ namespace EditBufferHelper
 
   void overwritePresetWithEditBuffer(Preset* p)
   {
+    auto scope = TestHelper::createTestScope();
     auto eb = TestHelper::getEditBuffer();
+
     auto ebType = eb->getType();
-
-    PresetUseCases useCase(p);
-    useCase.overwriteWithEditBuffer(*eb);
-
+    p->copyFrom(scope->getTransaction(), eb);
     REQUIRE(p->getType() == ebType);
   }
 }
 
 TEST_CASE("Overwrite Presets")
 {
-  auto pm = TestHelper::getPresetManager();
-  auto settings = TestHelper::getSettings();
-  PresetManagerUseCases useCase(*pm, *settings);
-  useCase.clear();
+  Helper::clearPresetManager();
   MockPresetStorage presets;
 
   SECTION("Overwrite Single with Single")
@@ -124,15 +137,10 @@ TEST_CASE("Overwrite Presets")
 
 TEST_CASE("Midi Selection Sends Signals Appropriately")
 {
-  auto pm = TestHelper::getPresetManager();
-  auto settings = TestHelper::getSettings();
-  PresetManagerUseCases useCase(*pm, *settings);
-  useCase.clear();
-
-  CHECK(pm->getNumBanks() == 0);
-
+  Helper::clearPresetManager();
   MockPresetStorage presets;
   MockPresetStorage presets2;
+  auto pm = TestHelper::getPresetManager();
 
   CHECK(pm->getNumBanks() == 2);
 
@@ -141,9 +149,13 @@ TEST_CASE("Midi Selection Sends Signals Appropriately")
     const auto oldMidiUuid = pm->getMidiSelectedBank();
     Uuid receivedMidiUuid;
 
-    auto c = pm->onMidiBankSelectionHappened([&](const Uuid& id) { receivedMidiUuid = id; });
+    auto c = pm->onMidiBankSelectionHappened([&](Uuid id) { receivedMidiUuid = id; });
 
-    useCase.selectMidiBank(presets.getBank());
+    {
+      auto scope = TestHelper::createTestScope();
+      auto transaction = scope->getTransaction();
+      pm->selectMidiBank(transaction, presets.getBank()->getUuid());
+    }
 
     CHECK(presets.getBank()->getUuid() == receivedMidiUuid);
 
@@ -165,10 +177,9 @@ TEST_CASE("Midi Selection Sends Signals Appropriately")
 
 TEST_CASE("Delete Current Midi Bank resets attribute")
 {
+  Helper::clearPresetManager();
   auto pm = TestHelper::getPresetManager();
-  auto settings = TestHelper::getSettings();
-  PresetManagerUseCases useCases(*pm, *settings);
-  useCases.clear();
+  PresetManagerUseCases useCases(pm);
 
   //Create bank to use
   useCases.createBankAndStoreEditBuffer();
@@ -190,10 +201,9 @@ TEST_CASE("Delete Current Midi Bank resets attribute")
 
 TEST_CASE("When Midi Bank is Selected new and old midi selection banks get notified via onChange")
 {
+  Helper::clearPresetManager();
   auto pm = TestHelper::getPresetManager();
-  auto settings = TestHelper::getSettings();
-  PresetManagerUseCases useCases(*pm, *settings);
-  useCases.clear();
+  PresetManagerUseCases useCases(pm);
 
   useCases.createBankAndStoreEditBuffer();
   auto b1 = pm->getSelectedBank();

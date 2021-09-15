@@ -33,7 +33,7 @@ class PresetManager : public UpdateDocumentContributor
   explicit PresetManager(UpdateDocumentContributor *parent, bool readOnly, const Options &options);
   ~PresetManager() override;
 
-  void init(AudioEngineProxy *aeProxy);
+  void init();
   void invalidate();
 
   // debug
@@ -113,8 +113,7 @@ class PresetManager : public UpdateDocumentContributor
 
  private:
   void loadMetadataAndSendEditBufferToPlaycontroller(UNDO::Transaction *transaction,
-                                                     const Glib::RefPtr<Gio::File> &pmFolder,
-                                                     AudioEngineProxy *aeProxy);
+                                                     const Glib::RefPtr<Gio::File> &pmFolder);
   void loadInitSound(UNDO::Transaction *transaction, const Glib::RefPtr<Gio::File> &pmFolder);
   void loadBanks(UNDO::Transaction *transaction, Glib::RefPtr<Gio::File> pmFolder);
   void fixMissingPresetSelections(UNDO::Transaction *transaction);

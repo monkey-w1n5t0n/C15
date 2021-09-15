@@ -8,10 +8,8 @@
 
 void SplitSyncItem::doAction()
 {
-  auto setting = Application::get().getSettings()->getSetting<SplitPointSyncParameters>();
-  auto pm = Application::get().getPresetManager();
-  SyncSplitSettingUseCases useCase(*setting, *pm);
-  useCase.toggleSyncSetting();
+  auto useCases = SyncSplitSettingUseCases::get();
+  useCases.toggleSyncSetting();
 }
 
 SplitSyncItem::SplitSyncItem(const Rect& r)
