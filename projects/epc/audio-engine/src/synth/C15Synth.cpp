@@ -511,9 +511,12 @@ void C15Synth::onMidiSettingsMessage(const nltools::msg::Setting::MidiSettingsMe
 
   m_midiOptions.update(msg);
 
+  nltools::Log::error(__PRETTY_FUNCTION__, "oldPrimSendState", oldPrimSendState, "oldSecSendState", oldSecSendState,
+                      "didPrimChange", didPrimChange, "didSplitChange", didSplitChange, "oldPrimChannel",
+                      toString(oldPrimChannel), "oldSplitChannel", toString(oldSplitChannel));
+  
   m_inputEventStage.handlePressedNotesOnMidiSettingsChanged(msg, oldPrimSendState, oldSecSendState, didPrimChange,
-                                                            didSplitChange, oldPrimChannel,
-                                                            oldSplitChannel);
+                                                            didSplitChange, oldPrimChannel, oldSplitChannel);
   m_dsp->onMidiSettingsReceived();
 }
 
