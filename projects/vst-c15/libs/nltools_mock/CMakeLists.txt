@@ -1,0 +1,2 @@
+add_library(nltools_mock INTERFACE)
+target_include_directories(nltools_mock INTERFACE include)

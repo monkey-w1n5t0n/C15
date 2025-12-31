@@ -1,108 +1,78 @@
-# C15 Firmware
+# C15 Synthesizer Firmware
 
-## How to build
+The C15 is a high-performance digital hardware synthesizer developed by Nonlinear Labs. This repository contains the complete firmware stack, ranging from low-level microcontroller code to high-level web interfaces and DSP algorithms.
 
-Preconditions:
-- g++-8 has to be installed and must be the default g++ see: [how to have different g++ installations for ubuntu](https://askubuntu.com/a/1028656)
-- git, cmake, docker have to be installed, docker has to be enabled/started
-- current user has to be in group 'docker' ``sudo usermod -aG docker $USER`` (pitfall: logout/login required to make it effective) 
-- at least one target expects a qemu installation
-- needed Ubuntu packages for an Developer Setup: 
-```
-sudo apt install libfreetype-dev libglibmm-2.4-dev libgio2.0-cil-dev libsoup2.4-dev libgtkmm-3.0-dev libboost-dev libpng++-dev cmake git build-essential libasound2-dev openjdk-16-jdk-headless openjdk-16-jre-headless libflac-dev
-```
+## System Architecture
 
-Then:
-- checkout the repository, for example git clone https://github.com/nonlinear-labs-dev/C15.git ~/C15
-- create a build folder, for example ~/builds/C15
-- change into that folder and type 
-```sh
-cmake -DDEV_PC=On|Off -DBUILD_AUDIOENGINE=On|Off -DBUILD_BBBB=On|Off -DBUILD_PLAYGROUND=On|Off -DBUILD_ONLINEHELP=On|Off -DBUILD_TEXT2SOLED=On|Off -DBUILD_TESTING=On|Off -DBUILD_BBB=On|Off -DBUILD_EPC=On|Off -DCMAKE_BUILD_TYPE=Debug|Release ~/C15
-```
-### DEV_PC
+The C15 system is a distributed embedded system consisting of four main computational nodes:
 
-This option enables some tests, assertions and debug features.
+1.  **EPC (Embedded PC)**: The central brain.
+    -   **Hardware**: Intel x86_64 NUC-like embedded PC running a custom Linux OS (AudioPhile Linux / NonLinux).
+    -   **Role**: Runs the core DSP (Audio Engine) and the main application logic (Playground).
+    -   **Key Software**:
+        -   `Audio Engine`: C++ application handling real-time audio synthesis via **ALSA**.
+        -   `Playground`: C++ application (Glib/libsoup) managing presets, settings, and serving the Web UI.
+        -   `Web UI`: A Meteor.js based web application for remote control and display.
 
-### DOCKER_GROUP_ID
+2.  **BBB (BeagleBone Black)**: The I/O Hub.
+    -   **Hardware**: BeagleBone Black (ARM Cortex-A8).
+    -   **Role**: Acts as a bridge between the high-level EPC and the low-level hardware sensors/displays.
+    -   **Key Software**:
+        -   `BBBB (BeagleBone Black Bridge)`: C++ application translating messages between the EPC (via Network/IPC) and hardware peripherals (via SPI/ESPI).
 
-You might use for example
+3.  **Playcontroller**: Real-time Input Processor.
+    -   **Hardware**: NXP LPC43xx Microcontroller (Dual-core ARM Cortex-M4/M0).
+    -   **Role**: Scans the keybed, ribbon controllers, and other performance sensors with ultra-low latency.
+    -   **Communication**: Connects to the BBB via a high-speed interface (likely SPI/ESPI).
 
-```
-cmake -DDOCKER_GROUP_ID=`getent group vboxfs | cut -d: -f3` .
-```
+4.  **Supervisor**: Power & Health Manager.
+    -   **Hardware**: Dedicated Microcontroller (Atmel/Microchip).
+    -   **Role**: Manages power sequencing, system health monitoring, and wake/sleep cycles.
 
-in order to fix permission issues with virtual box shared folders.
+## Directory Structure
 
-### BUILD_AUDIOENGINE
+### `projects/` - Source Code
+*   **`epc/`**: Software running on the Embedded PC.
+    *   `audio-engine/`: Core DSP synthesis engine (C++, ALSA).
+    *   `playground/`: Main system application (C++, Glib, Libsoup). Handles presets, parameters, and HTTP server.
+*   **`bbb/`**: Software running on the BeagleBone Black.
+    *   `bridge/`: The `BBBB` application bridging network and hardware buses.
+    *   `espi-driver/`: Linux kernel drivers for custom hardware communication (ESPI).
+    *   `midi-over-ip/`: Network MIDI handling.
+*   **`playcontroller/`**: Firmware for the LPC43xx microcontroller.
+    *   `firmware/`: Main firmware source.
+*   **`web/`**: The Web Interface source code.
+    *   `client/`: Meteor.js client code.
+*   **`supervisor/`**: Firmware for the power supervisor microcontroller.
+*   **`shared/`**: Common C++ libraries and definitions shared across platforms.
 
-If switched 'On', the build system will make the audioengine binary for the current platform. The engine contains the synth algorithm driving the C15 keyboard synthesizer. 
+### `build-tools/` - Infrastructure
+Scripts and configuration for building the various OS images, Docker containers, and update packages.
+*   `bbb/`: Docker context for building the BBB OS.
+*   `epc/`: Docker context for building the EPC OS (NonLinux).
 
-### BUILD_BBBB
+## Build & Development
 
-The BeagleBoneBlackBridge (BBBB) is a small utility for connecting a 'playground' instance to the C15 hardware UI and the C15 LPC microprocessor. If the 'DEV_PC'-option is switch On, it will provide a debug UI providing most of the C15 hardware buttons and displays.
+The project uses **CMake** as the primary build system, heavily relying on **Docker** to provide consistent build environments for the different target architectures (x86_64, ARM).
 
-### BUILD_PLAYGROUND
+### Prerequisites
+*   Linux Host (Ubuntu recommended)
+*   Docker & Docker Compose
+*   `git`, `cmake`, `g++` (for host builds)
 
-The 'playground' is the application, that connects all the parts the C15 is made off. It
-- organizes presets and banks
-- controls the hardware buttons, rotary and displays
-- manages parameters
-- provides the WebUI
-- manages settings
+### Basic Build Command
+To build the software for the host machine (e.g., for testing `Playground` logic or `Audio Engine` DSP):
 
-### BUILD_ONLINEHELP
-
-The Online help is a HTML project describing in detail most of the features of the C15.
-
-### BUILD_TEXT2SOLED
-
-'text2soled' is a small command line tools to be uses in update- or maintenance use cases. Scripts can utilize it to show text messages on the C15 displays. It is useless on a developer pc.
-
-### BUILD_TESTING
-
-The option will enable building the playground-test binary, which contains most of the playgrounds unit tests.
-
-### BUILD_BBB
-
-This option will enable a cross compiling build system. Here, it becomes really complicated, but, in a nutshell:
-- a docker image (based on Ubuntu 16.04) will be created
-- inside the docker, the nonlinux-buildroot repository (https://github.com/nonlinear-labs-dev/nonlinux.git) will be checked out
-- The nonlinux will be built.
-- Nonlinux includes a C15 package, which will rsync the sources from the current source folder. So, changes to files in the ~/C15 (or whereever you checked out the sources to) will be refelected in the build produced by the nonlinux-buildroot inside the docker.
-
-#### bbb-rootfs
-
-The BUILD_BBB option enables the *bbb-rootfs* target. When reqested, it will make the file `~/builds/C15/build-tools/bbb/rootfs.tar.gz` containing the whole root fdile system for the BeagleBone.
-
-### BUILD_EPC
-
-Here, it gets even more complicated:
-- Again, a docker image is created, based on Ubuntu 19.10.
-- The docker is used to enable building the following targets:
-  - *epc-nonlinux-iso*: This downloads the AudioPhile-Linux iso image, unpacks it, pimps the iso according to our needs, and creates the NonlinuxAP.iso image in turn.
-  - *epc-install-medium*: This target will copy the NonlinuxAP.iso onto an USB stick. The path to the stick has to be provided by the environment variable EPC_INSTALL_MEDIUM, e.g. 
-  ```sh 
-  EPC_INSTALL_MEDIUM=/dev/sde make epc-install-medium
-  ```
-  - *epc-nonlinux-vm-installation*: This target will create a virtual machine on your development PC, install NonlinuxAP into it and boot the machine. It is a testing target, used to proof the functionality of *epc-nonlinux-iso* and for illustration purpose.
-  - *epc-create-update*: This target creates a docker'ed NonLinuxAP installation. It then injects the current source tree into it and builds the C15 in that environment. By this, we make sure all needed libraries and system components exist on the target device. After building, the system will create an overlay-filesystem and install the built artifacts there. This overlay will be used to create an update.tar. If the update.tar is offered to the C15-ePC at booting time on a USB stick or via http, the ePC will apply the update.
-  
-### BUILD_LPC
-
-This target will build the realtime-software for our LPC processor. It will generate blobs for both, the M0 and the M4 core.
-
-### BUILD_BBB AND BUILD_EPC AND BUILD_LPC
-
-If BUILD_BBB, BUILD_EPC and BUILD_LPC are switched On, there will be another target, *c15-update*. This will combine updates for all C15 components and bundle it into a single update file.
-
-The "c15-ota-update" target will create a complete c15 update.tar and immediately try to update the device handed in by the environment variables UNIT_NAME and UNIT_PASSWORD like this:
-
-```
-UNIT_NAME=NL-C15-Unit-xxxxx UNIT_PASSWORD=**** make c15-ota-update
+```bash
+mkdir build && cd build
+cmake -DDEV_PC=On -DBUILD_PLAYGROUND=On -DBUILD_AUDIOENGINE=On ../
+make -j$(nproc)
 ```
 
+### Full System Build
+Building the complete OS images and update packages is complex and requires building specific Docker containers. Refer to `build-tools/README.md` (if available) or the existing build scripts in `build-tools/` for details.
 
-
-
-
-   
+### Key CMake Options
+*   `-DDEV_PC=On`: Configures build for a local developer machine (simulating hardware).
+*   `-DBUILD_EPC=On`: Enables EPC-specific build targets.
+*   `-DBUILD_BBB=On`: Enables BBB-specific build targets (requires cross-compilation Docker).

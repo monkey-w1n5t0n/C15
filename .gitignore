@@ -58,3 +58,7 @@ projects/epc/web-ui/target
 projects/epc/web-ui/.classpath
 projects/epc/web-ui/.settings/
 projects/epc/web-ui/.vscode/settings.json
+
+# Local development tools
+.beads/
+build-vst/
